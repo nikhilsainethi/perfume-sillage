@@ -1,71 +1,35 @@
-// ============================================================
-// SILLAGE — SimilarityReadout (§7.3)
-// One restrained reading. Similarity is communicated first by
-// the density of drawn connections; this soft bar is the quiet
-// second voice — number, never a verdict.
-// ============================================================
-
 import { motion } from 'framer-motion';
 import type { SimilarityScore } from '@/domain/types';
 import { ease } from '@/shared/motion/motion';
 
 export function SimilarityReadout({ score }: { score: SimilarityScore }) {
-  const pct = Math.round(score.overall);
-  const layers: { label: string; value: number }[] = [
+  const layers = [
     { label: 'Top', value: score.byLayer.top },
     { label: 'Heart', value: score.byLayer.heart },
     { label: 'Base', value: score.byLayer.base },
   ];
-
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-end justify-between">
-        <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-          Overall similarity
-        </span>
-        <span
-          className="font-display text-[40px] leading-none text-champagne-bright"
-          aria-label={`Overall similarity ${pct} percent`}
-        >
-          {pct}
-          <span className="ml-0.5 font-sans text-[16px] text-parchment-dim">%</span>
-        </span>
-      </div>
-
-      <div className="relative h-2 overflow-hidden rounded-chip bg-[rgba(124,115,103,0.18)]">
-        <motion.span
-          className="absolute inset-y-0 left-0 rounded-chip"
-          style={{
-            background: 'linear-gradient(90deg, #B0702F, #B0843C 70%, #8A6526)',
-          }}
-          initial={{ width: 0 }}
-          animate={{ width: `${pct}%` }}
-          transition={{ duration: 0.7, ease: ease.move }}
-        />
-      </div>
-
-      <div className="grid grid-cols-3 gap-3 pt-1">
+    <div>
+      <p className="font-display text-[64px] leading-none tracking-[-0.03em] tabular-nums text-ink sm:text-[88px]">
+        {Math.round(score.overall)}%
+      </p>
+      <p className="mt-2 text-[17px] text-ink-2">alike overall</p>
+      <ul className="mt-6 max-w-[380px]">
         {layers.map((l) => (
-          <div key={l.label} className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between">
-              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                {l.label}
-              </span>
-              <span className="font-mono text-[11px] text-parchment-dim">
-                {Math.round(l.value * 100)}%
-              </span>
-            </div>
-            <div className="relative h-1 overflow-hidden rounded-chip bg-[rgba(124,115,103,0.18)]">
+          <li key={l.label} className="grid h-10 grid-cols-[56px_1fr_44px] items-center gap-3 border-t border-line text-[15px]">
+            <span className="text-ink-2">{l.label}</span>
+            <span aria-hidden className="h-1.5 overflow-hidden rounded-[3px] bg-raised">
               <motion.span
-                className="absolute inset-y-0 left-0 rounded-chip bg-champagne"
-                initial={{ width: 0 }}
-                animate={{ width: `${l.value * 100}%` }}
-                transition={{ duration: 0.6, ease: ease.move, delay: 0.1 }}
+                className="block h-full origin-left rounded-[3px] bg-ink"
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: l.value }}
+                transition={{ duration: 0.45, ease: ease.enter }}
               />
-            </div>
-          </div>
+            </span>
+            <span className="text-right tabular-nums text-ink">{Math.round(l.value * 100)}%</span>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }

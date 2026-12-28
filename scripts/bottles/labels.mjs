@@ -1,0 +1,9 @@
+// Prints the paper labels morph.py puts on the bottles, one PNG per perfume.
+// node labels.mjs <dir>   (morph.py looks in ./labels next to itself; needs playwright-core and Chrome)
+import { chromium } from 'playwright-core';
+const L = [['a', .86, .74, 'Baccarat<br>Rouge 540', 'Maison Francis Kurkdjian', .118], ['b', .86, .44, 'Acqua di Giò<br>Profumo', 'Giorgio Armani', .088], ['c', .74, .80, 'Sauvage', 'Dior', .150], ['d', .70, .80, 'Colonia<br>Essenza', 'Acqua di Parma', .132]];
+const b = await chromium.launch({ channel: 'chrome' }); const p = await b.newPage({ viewport: { width: 1800, height: 1800 } });
+await p.setContent(`<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500&family=Newsreader:opsz,wght@6..72,500&display=block" rel="stylesheet"><style>body{margin:0;background:transparent}div{position:absolute;box-sizing:border-box;background:#fbf9f3;border-radius:60px;color:#1d1c19;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:500 100px/1.02 Newsreader;letter-spacing:-.01em}small{font:500 62px/1.2 'Instrument Sans';letter-spacing:0;margin-top:.7em;color:#55524a}</style>`);
+await p.evaluate(() => Promise.all([document.fonts.load('500 100px Newsreader'), document.fonts.load('500 62px "Instrument Sans"')]));
+for (const [id, w, h, n, s, fs] of L) { const k = 1500; await p.evaluate(([w, h, n, s, fs]) => { document.querySelectorAll('div').forEach(d => d.remove()); const d = document.createElement('div'); d.style.cssText = `left:0;top:0;width:${w}px;height:${h}px;font-size:${fs}px`; d.innerHTML = `<span>${n}</span><small>${s}</small>`; document.body.append(d); }, [w * k, h * k, n, s, fs * k]); await p.waitForTimeout(80); await p.locator('div').screenshot({ path: `${process.argv[2]}/${id}.png`, omitBackground: true }); }
+await b.close();

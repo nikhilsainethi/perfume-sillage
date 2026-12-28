@@ -1,99 +1,79 @@
-// ============================================================
-// SILLAGE — OlfactoryPyramid (§12.7)
-// Top / heart / base in three tiers, notes sized by intensity
-// and accord-colored. Registers each note element so the
-// comparison's NoteConnectionMap can draw between matches.
-// Each chip navigates to the note's own page (/n/<id>).
-// ============================================================
-
-import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import type { NotePosition, NotePyramid } from '@/domain/types';
 import { NOTES } from '@/data/notes';
 import { useDiscovery } from '@/store/discoveryStore';
-import { ease, stagger } from '@/shared/motion/motion';
+import { Blotter } from '@/shared/ui/Blotter';
 
-const TIERS: NotePosition[] = ['top', 'heart', 'base'];
-const TIER_LABEL: Record<NotePosition, string> = {
-  top: 'Top',
-  heart: 'Heart',
-  base: 'Base',
-};
+const TIERS: { id: NotePosition; label: string; when: string }[] = [
+  { id: 'top', label: 'Top', when: 'first minutes' },
+  { id: 'heart', label: 'Heart', when: 'the hours after' },
+  { id: 'base', label: 'Base', when: 'what stays on skin' },
+];
 
+/** The three tiers as rows of dipped blotters. In a comparison the shared notes
+ *  stay in full ink and the rest step back, and each row registers its element
+ *  so the connecting lines can find it. */
 export function OlfactoryPyramid({
   pyramid,
-  side,
-  highlightNoteIds = [],
-  dimUnmatched = false,
+  layout = 'columns',
+  mirrored = false,
+  highlightNoteIds,
   registerNoteRef,
 }: {
   pyramid: NotePyramid;
-  side?: 'original' | 'clone';
+  layout?: 'columns' | 'stack';
+  /** put the blotter on the far side, so two pyramids face each other */
+  mirrored?: boolean;
   highlightNoteIds?: string[];
-  /** In comparison: fade notes that aren't shared toward the side's temperature. */
-  dimUnmatched?: boolean;
   registerNoteRef?: (noteId: string, el: HTMLElement | null) => void;
 }) {
-  const highlight = new Set(highlightNoteIds);
-  const dimColor = side === 'clone' ? 'rgba(201,154,146,0.5)' : 'rgba(184,118,62,0.5)';
+  const highlight = highlightNoteIds && new Set(highlightNoteIds);
   const navigate = useNavigate();
   const closeDetail = useDiscovery((s) => s.closeDetail);
   const openNote = (noteId: string) => {
-    closeDetail(); // leaving the atlas — don't reopen the panel on return
+    closeDetail(); // or the panel would reopen on the way back
     navigate(`/n/${noteId}`);
   };
 
   return (
-    <div className="flex flex-col items-stretch gap-5">
-      {TIERS.map((tier, ti) => (
-        <div key={tier} className="text-center">
-          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-            {TIER_LABEL[tier]}
-          </span>
-          <div className="mt-2.5 flex flex-wrap justify-center gap-2">
-            {pyramid[tier].length === 0 && (
-              <span className="font-sans text-[12px] italic text-muted">—</span>
-            )}
-            {pyramid[tier].map((n, ni) => {
-              const note = NOTES[n.noteId];
-              const name = note?.name ?? n.noteId;
-              const shared = highlight.has(n.noteId);
-              const faded = dimUnmatched && !shared;
+    <div
+      className={
+        layout === 'columns' ? 'grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-5' : 'flex flex-col gap-6'
+      }
+    >
+      {TIERS.map(({ id, label, when }) => (
+        <div key={id} className="min-w-0">
+          <p className={`mb-1 flex items-baseline gap-2 border-b border-line pb-2 ${mirrored ? 'flex-row-reverse' : ''}`}>
+            <span className="label">{label}</span>
+            <span className="text-[13px] text-muted">{when}</span>
+          </p>
+          <ul>
+            {pyramid[id].length === 0 && <li className="flex h-9 items-center text-[14px] text-muted">None listed</li>}
+            {pyramid[id].map((n) => {
+              const name = NOTES[n.noteId]?.name ?? n.noteId;
+              const quiet = highlight && !highlight.has(n.noteId);
               return (
-                <motion.button
-                  key={n.noteId}
-                  type="button"
-                  ref={(el) => registerNoteRef?.(n.noteId, el)}
-                  onClick={() => openNote(n.noteId)}
-                  title={`Every scent that carries ${name}`}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: faded ? 0.55 : 1, scale: 1 }}
-                  whileHover={{ scale: 1.06 }}
-                  transition={{
-                    delay: ti * 0.12 + ni * stagger.notes,
-                    duration: 0.42,
-                    ease: ease.enter,
-                  }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-chip px-3 py-1 font-sans outline-none"
-                  style={{
-                    fontSize: 12 + n.intensity * 4,
-                    border: shared
-                      ? '1px solid #B0843C'
-                      : `1px solid ${faded ? dimColor : 'var(--line)'}`,
-                    color: shared ? '#8A6526' : faded ? dimColor : '#6E6456',
-                    background: shared ? 'rgba(176,132,60,0.14)' : 'transparent',
-                    boxShadow: shared ? '0 0 14px rgba(176,132,60,0.22)' : 'none',
-                  }}
-                >
-                  <span
-                    className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
-                    style={{ background: note?.color ?? '#9A9082' }}
-                  />
-                  {name}
-                </motion.button>
+                <li key={n.noteId} className={`flex ${mirrored ? 'justify-end' : ''}`}>
+                  <button
+                    type="button"
+                    ref={(el) => registerNoteRef?.(n.noteId, el)}
+                    onClick={() => openNote(n.noteId)}
+                    title={`Every perfume with ${name}`}
+                    className={`flex h-9 min-w-0 items-center gap-3 rounded-control text-[15px] transition-colors hover:text-accent ${
+                      mirrored ? 'flex-row-reverse text-right' : 'text-left'
+                    } ${quiet ? 'text-muted' : 'text-ink'}`}
+                  >
+                    <Blotter
+                      noteId={n.noteId}
+                      strength={n.intensity}
+                      className={`${mirrored ? 'scale-x-[-1]' : ''} ${quiet ? 'opacity-40' : ''}`}
+                    />
+                    <span className="truncate">{name}</span>
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </div>
       ))}
     </div>

@@ -9,80 +9,569 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-
   html {
     scroll-behavior: smooth;
   }
-
   body {
     margin: 0;
-    background-color: var(--obsidian);
-    color: var(--parchment);
+    background: var(--page);
+    color: var(--ink);
     font-family: theme('fontFamily.sans');
-    letter-spacing: -0.011em;
+    font-size: 15px;
+    line-height: 1.5;
     text-rendering: optimizeLegibility;
-    overflow-x: hidden;
   }
-
-  /* On-brand focus ring (§10.7): champagne halo offset by background, never default blue */
+  h1,
+  h2,
+  h3 {
+    font-weight: 400;
+  }
   :focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--obsidian), 0 0 0 4px var(--champagne);
-    border-radius: var(--r-input);
+    outline: 2px solid var(--accent) !important;
+    outline-offset: 2px;
+  }
+  [role='dialog']:focus-visible {
+    outline: none !important;
+  }
+  ::selection {
+    background: rgba(39, 64, 139, 0.18);
+  }
+  input[type='search']::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-shell px-5 sm:px-8;
   }
 
-  ::selection {
-    background: rgba(176, 132, 60, 0.22);
-    color: var(--parchment);
+  .btn {
+    @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control px-4 text-[14px] font-medium transition-[background-color,border-color,color,transform] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
+  }
+  .btn-lg {
+    @apply h-12 px-5 text-[15px];
+  }
+  .btn-primary {
+    @apply bg-ink text-white hover:bg-ink-hover;
+  }
+  .btn-quiet {
+    @apply border border-line bg-card text-ink hover:border-[var(--line-strong)] hover:bg-raised;
+  }
+  .btn-text {
+    @apply px-2 text-ink-2 hover:text-ink;
+  }
+  .btn-icon {
+    @apply w-10 px-0;
+  }
+
+  .link {
+    @apply text-accent underline decoration-[rgba(39,64,139,0.35)] underline-offset-[3px] transition-colors hover:decoration-[var(--accent)];
+  }
+
+  .field {
+    @apply h-11 w-full rounded-control border border-line bg-card px-3 text-[15px] text-ink transition-colors placeholder:text-muted hover:border-[var(--line-strong)];
+  }
+
+  .h-page {
+    @apply font-display text-[36px] leading-[1.06] tracking-[-0.02em] text-ink sm:text-[52px];
+  }
+  .h-section {
+    @apply font-display text-[28px] leading-[1.12] tracking-[-0.015em] text-ink sm:text-[36px];
+  }
+  .label {
+    @apply text-[14px] font-medium leading-5 text-ink;
+  }
+
+  /* A bottle picture. The stage keeps its 4:5 set whatever box it is given, so
+     the label stays glued to the glass while the picture covers the box. */
+  .bottle {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--stage);
+    container-type: size;
+  }
+  .bottle-stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100cqw, 80cqh);
+    aspect-ratio: 4 / 5;
+    transform: translate(-50%, -50%);
+    container-type: inline-size;
+  }
+  .bottle-stage > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .bottle-label {
+    position: absolute;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-family: theme('fontFamily.display');
+    font-weight: 500;
+    line-height: 1.06;
+    color: #1d1c19;
+    text-wrap: balance;
+  }
+  @container (min-width: 100px) {
+    .bottle-label {
+      display: flex;
+    }
+  }
+
+  /* The signature: a perfumer's paper blotter. Dipped at the tapered end;
+     --reach is how far the scent has climbed the paper. */
+  .blotter {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 48px;
+    height: 11px;
+    background: rgba(29, 28, 25, 0.3);
+    clip-path: polygon(0 0, 78% 0, 100% 36%, 100% 64%, 78% 100%, 0 100%);
+  }
+  .blotter > i {
+    display: block;
+    height: 100%;
+    clip-path: polygon(1px 1px, 77.6% 1px, 98.4% 39%, 98.4% 61%, 77.6% calc(100% - 1px), 1px calc(100% - 1px));
+    background: linear-gradient(to left, var(--stain) calc(var(--reach) - 22%), transparent var(--reach)), #fff;
+  }
+
+  /* Blotters fanned into a wheel. Everything scales with the fan's width. */
+  .blotter-fan {
+    container-type: inline-size;
+  }
+  .fan-strip {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 27cqw;
+    height: 2.95cqw;
+    margin-top: -1.475cqw;
+    padding: 0;
+    transform-origin: 0 50%;
+    transform: rotate(var(--a)) translateX(20.4cqw);
+    transition: transform 0.2s var(--ease);
+  }
+  .fan-strip:hover {
+    transform: rotate(var(--a)) translateX(21cqw);
+  }
+  .fan-strip[data-on] {
+    transform: rotate(var(--a)) translateX(22.8cqw);
+  }
+  .fan-paper {
+    display: flex;
+    align-items: center;
+    height: calc(100% - 2px);
+    padding: 0 8.4cqw 0 1cqw;
+    clip-path: polygon(0 0, 92% 0, 100% 34%, 100% 66%, 92% 100%, 0 100%);
+    background: linear-gradient(to left, var(--stain) 14%, transparent 31%), #fff;
+  }
+  .fan-strip:hover .fan-paper {
+    background: linear-gradient(to left, var(--stain) 20%, transparent 37%), #fff;
+  }
+  .fan-strip[data-on] .fan-paper {
+    background: linear-gradient(to left, var(--stain) 14%, transparent 31%), var(--ink);
+    color: #fff;
+  }
+  .fan-name {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+    font-size: clamp(11px, 1.95cqw, 13.5px);
+    line-height: 1;
+  }
+
+  /* ---- landing ---- */
+  .landing {
+    position: relative;
+    height: 430vh;
+    margin-top: -65px; /* the menu, with its hairline, floats over it */
+    background: var(--room);
+    color: var(--ink);
+  }
+  .landing-stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100lvh;
+    overflow: hidden;
+  }
+  .landing-stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* what is visible before a phone's toolbars slide away */
+  .landing-fold {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 100vh;
+    height: 100svh;
+    container-type: size;
+  }
+  .landing-copy {
+    position: absolute;
+    max-width: 480px;
+  }
+  .landing-copy h1,
+  .landing-copy h2 {
+    font-family: theme('fontFamily.display');
+    font-size: clamp(30px, 3.3cqw, 52px);
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+  }
+  .landing-copy p {
+    max-width: 44ch;
+    margin-top: var(--space-3);
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .landing-copy p + div {
+    margin-top: var(--space-6);
+  }
+  .landing-recipe {
+    position: absolute;
+    /* in line with the menu, unless the bottle stands too close for that */
+    --at: max(32px, min(50cqw - 648px, var(--left) - 312px));
+    left: var(--at);
+    bottom: 40px;
+    width: min(288px, var(--left) - var(--at) - 16px);
+  }
+  .landing-tier {
+    display: grid;
+    grid-template-columns: 40px 48px 1fr;
+    align-items: center;
+    gap: 10px;
+    height: 32px;
+    border-top: 1px solid rgb(29 28 25 / 0.28);
+    font-size: 14px;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  .landing-cue {
+    position: absolute;
+    right: 32px;
+    bottom: 40px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .landing[data-mode='side'] .landing-copy {
+    left: var(--side);
+    right: 32px;
+    bottom: 40px;
+  }
+  .landing[data-mode='below'] .landing-copy {
+    top: calc(var(--foot) + 20px);
+    left: 20px;
+    right: 20px;
+    max-width: 600px;
+  }
+  .landing[data-mode='below'] :is(h1, h2) {
+    font-size: clamp(30px, 4.6cqw, 46px);
+  }
+  @media (min-width: 640px) {
+    .landing[data-mode='below'] .landing-copy {
+      left: 32px;
+      right: 32px;
+    }
+  }
+  .landing[data-mode='below'] .landing-copy p {
+    margin-top: var(--space-2);
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .landing[data-mode='below'] .landing-copy p + div {
+    margin-top: var(--space-4);
+  }
+  .landing[data-mode='below'] .landing-cue {
+    display: none;
+  }
+
+  /* the menu has no bar of its own while the landing is behind it */
+  .nav {
+    transition:
+      background-color 0.2s var(--ease),
+      border-color 0.2s var(--ease);
+  }
+  :root[data-over-landing] .nav:not(:has([aria-expanded='true'])) {
+    border-color: transparent;
+    background: transparent;
+  }
+  :root[data-over-landing] .nav:not(:has([aria-expanded='true'])) :is(a, button) {
+    color: var(--ink);
+  }
+
+  /* ---- product banner ---- */
+  .banner {
+    position: relative;
+    height: var(--banner-height);
+    overflow: hidden;
+    background: var(--banner-bg);
+    color: var(--banner-fg);
+    container-type: size;
+  }
+  .banner[data-standalone] {
+    --banner-words: 370px;
+    height: 100%;
+  }
+  .banner-picture {
+    position: absolute;
+    inset: 0;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    container-type: size;
+  }
+  .banner-picture:active {
+    cursor: grabbing;
+  }
+  /* A 16:9 picture, as wide as the banner unless that would push the tallest
+     bottle (80% of the picture, cap in the air) past the top. The bottle stands
+     at 68% of its width and goes where the layout wants it. */
+  .banner-picture > div {
+    --w: max(177.78cqh, min(100cqw, (100cqh - 112px) * 2.2222));
+    --h: calc(var(--w) * 9 / 16);
+    --bottle-at: 71cqw;
+    position: absolute;
+    /* its base is 87% of the way down the picture, and stands just above the tabs */
+    top: clamp(100cqh - var(--h), 100cqh - var(--banner-tab-height) - var(--space-8) - 0.87 * var(--h), 0px);
+    left: clamp(100cqw - var(--w), var(--bottle-at) - 0.68 * var(--w), 0px);
+    width: var(--w);
+    height: var(--h);
+    pointer-events: none;
+  }
+  /* the same wall, carried on past the picture's left edge */
+  .banner-picture > div::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 -100cqw;
+    width: calc(100cqw + 12%);
+    background: url('/banner/wall.webp') 0 0 / 100% 100%;
+  }
+  .banner-picture img,
+  .banner-picture canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    mask-image: linear-gradient(to right, transparent, #000 12%);
+  }
+
+  .banner-copy {
+    position: relative;
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: var(--banner-pad) calc(var(--banner-tab-height) + var(--banner-pad));
+    pointer-events: none;
+  }
+  .banner-copy a,
+  .banner-copy button {
+    pointer-events: auto;
+  }
+  .banner-mark {
+    position: absolute;
+    top: var(--banner-pad);
+    font-family: theme('fontFamily.display');
+    font-size: 26px;
+    line-height: 1;
+  }
+  .banner-lead {
+    font-size: 18px;
+    line-height: 24px;
+    color: var(--banner-fg-quiet);
+  }
+  .banner-name {
+    height: calc(var(--banner-name-size) * 1.16);
+    margin-top: var(--space-1);
+    font-family: theme('fontFamily.display');
+    font-size: var(--banner-name-size);
+    line-height: 1.16;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  /* words that swap in place all sit in one grid cell */
+  .banner-melt,
+  .banner-maker,
+  .banner-stack {
+    display: grid;
+    justify-items: start;
+  }
+  .banner-melt > *,
+  .banner-maker > *,
+  .banner-stack > * {
+    grid-area: 1 / 1;
+  }
+  .banner-melt {
+    /* room for the blur, so the filter never clips a letter */
+    margin: -0.3em -0.4em;
+    padding: 0.3em 0.4em;
+  }
+  .banner-maker {
+    margin-top: var(--space-2);
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--banner-fg-quiet);
+    font-variant-numeric: tabular-nums;
+  }
+  .banner-notes {
+    /* stops short of the bottle, which grows with the banner's height */
+    width: min(460px, 42cqw);
+    margin-top: var(--space-6);
+  }
+  .banner-notes li {
+    display: grid;
+    grid-template-columns: 56px var(--banner-strip-width) 1fr;
+    align-items: center;
+    gap: var(--space-4);
+    height: var(--banner-row);
+    border-top: 1px solid var(--banner-line);
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .banner-notes li:last-child {
+    border-bottom: 1px solid var(--banner-line);
+  }
+  .banner-notes .blotter {
+    width: var(--banner-strip-width);
+    height: var(--banner-strip-height);
+  }
+  .banner-tier {
+    color: var(--banner-fg-quiet);
+  }
+  .banner-stack {
+    white-space: nowrap;
+  }
+  .banner-action {
+    margin-top: var(--space-8);
+  }
+
+  .banner-foot {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-6);
+    height: calc(var(--banner-tab-height) + var(--space-4));
+    padding-inline: inherit;
+  }
+  .banner-tabs {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .banner-tabs button {
+    display: flex;
+    height: var(--banner-tab-height);
+    align-items: center;
+    gap: 10px;
+    color: var(--banner-fg-quiet);
+    white-space: nowrap;
+    transition: color 0.16s var(--ease);
+  }
+  .banner-tabs button:hover,
+  .banner-tabs button[aria-pressed='true'] {
+    color: var(--banner-fg);
+  }
+  .banner-tabs .banner-play {
+    width: 32px;
+    justify-content: center;
+  }
+  .banner-hint {
+    display: flex;
+    flex-shrink: 0;
+    gap: var(--space-6);
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--banner-fg-quiet);
+  }
+
+  @container (max-width: 1320px) {
+    .banner-hint span:last-child:not(:first-child) {
+      display: none;
+    }
+  }
+  @container (max-width: 1140px) {
+    .banner-hint {
+      display: none;
+    }
+  }
+  /* narrow: words above, bottle below, and only the current name on the tabs */
+  @container (max-width: 860px) {
+    .banner-copy {
+      justify-content: flex-start;
+      padding-top: var(--space-8);
+    }
+    .banner-mark {
+      position: static;
+      margin-bottom: var(--space-6);
+    }
+    /* starts where the words end, and fades into the plain ground there */
+    .banner-picture {
+      top: var(--banner-words);
+    }
+    .banner-picture > div {
+      --w: max(100cqw, 177.78cqh);
+      --bottle-at: 50cqw;
+      mask-image: linear-gradient(to bottom, transparent, #000 8%);
+    }
+    .banner-foot {
+      height: var(--banner-tab-height);
+    }
+    .banner-notes {
+      width: min(100%, 460px);
+      margin-top: var(--space-4);
+    }
+    .banner-action {
+      margin-top: var(--space-4);
+    }
+    .banner-tabs {
+      width: 100%;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .banner-tabs button {
+      gap: var(--space-2);
+    }
+    .banner-tabs .blotter {
+      width: 28px;
+    }
+    .banner-tabs button:not([aria-pressed='true']) .banner-tab-name {
+      display: none;
+    }
+    .banner-tabs .banner-play {
+      margin-left: auto;
+    }
   }
 }
 
 @layer utilities {
-  /* Glass surfaces — used sparingly (tray, detail panel, comparison header) */
-  .glass {
-    background: var(--smoke-glass);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--line);
-  }
-
-  /* The nav bar is NEAR-OPAQUE on purpose: at 72% the section eyebrows,
-     profile cards and constellation labels ghosted through beneath it. */
-  .glass-nav {
-    background: rgba(250, 248, 244, 0.94);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-  }
-
   .text-balance {
     text-wrap: balance;
   }
-
-  /* anchored scrolls stop below the sticky nav, not underneath it */
-  #discover,
-  #browse,
-  #compare {
-    scroll-margin-top: 72px;
-  }
-
-  /* Thin, warm scrollbars */
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: var(--muted) transparent;
+    scrollbar-color: rgba(29, 28, 25, 0.25) transparent;
   }
-  .scrollbar-thin::-webkit-scrollbar {
-    height: 6px;
-    width: 6px;
-  }
-  .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: rgba(124, 115, 103, 0.5);
-    border-radius: 999px;
-  }
-  .scrollbar-thin::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  /* Hide scrollbar entirely for horizontal note rows on mobile */
   .scrollbar-none {
     scrollbar-width: none;
   }
@@ -91,43 +580,37 @@
   }
 }
 
-/* Ambient sillage — slow off-center radial drift behind content (§2.5) */
-@keyframes sillage-drift-a {
-  0% {
-    transform: translate3d(-6%, -4%, 0) scale(1);
-    opacity: 0.7;
-  }
-  50% {
-    transform: translate3d(8%, 6%, 0) scale(1.18);
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(-6%, -4%, 0) scale(1);
-    opacity: 0.7;
-  }
+/* a bottle travelling between its card and the sheet */
+.sheet-bottle {
+  view-transition-name: bottle;
 }
-@keyframes sillage-drift-b {
-  0% {
-    transform: translate3d(5%, 8%, 0) scale(1.1);
-    opacity: 0.6;
-  }
-  50% {
-    transform: translate3d(-7%, -6%, 0) scale(1);
-    opacity: 0.9;
-  }
-  100% {
-    transform: translate3d(5%, 8%, 0) scale(1.1);
-    opacity: 0.6;
-  }
+::view-transition-group(bottle) {
+  animation-duration: 0.44s;
+  animation-timing-function: var(--ease);
 }
-@keyframes hero-spin {
-  to {
-    transform: rotate(360deg);
+::view-transition-old(bottle),
+::view-transition-new(bottle) {
+  height: 100%;
+  object-fit: cover;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.24s;
+}
+
+@media (max-width: 860px) {
+  .banner:not([data-standalone]) {
+    height: clamp(740px, 100svh - 64px, 860px);
   }
 }
 
-/* Reduced motion: the harness/components also gate via useReducedMotion,
-   but kill the ambient choreography defensively at the CSS layer too. */
+#discover,
+#browse,
+#compare,
+#composition {
+  scroll-margin-top: 88px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

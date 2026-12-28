@@ -1,85 +1,41 @@
-// ============================================================
-// SILLAGE — AnalysisPanel
-// The composition read back to you, live: an editorial
-// character line, the accord profile forming, performance and
-// seasons — every engine the catalog uses, applied to yours.
-// ============================================================
-
-import { AnimatePresence, motion } from 'framer-motion';
+import type { Caution, Spark } from '@/domain/harmony';
 import type { Perfume } from '@/domain/types';
 import { AccordBar } from '@/features/detail/AccordBar';
 import { PerformanceMeters } from '@/features/detail/PerformanceMeters';
-import { ease } from '@/shared/motion/motion';
 
+/** The blend read back by the same engines the library uses. */
 export function AnalysisPanel({
   perfume,
-  count,
   line,
+  sparks,
+  cautions,
 }: {
   perfume: Perfume;
-  count: number;
   line: string;
+  sparks: Spark[];
+  cautions: Caution[];
 }) {
   return (
-    <section
-      className="rounded-panel border border-[var(--line)] bg-smoke/60 p-6 sm:p-7"
-      aria-label="Live analysis"
-    >
-      <h3 className="mb-4 font-mono text-[11px] uppercase tracking-[0.18em] text-champagne-bright">
-        The reading
-      </h3>
-
-      {count === 0 ? (
-        <p className="font-sans text-[14px] italic leading-relaxed text-muted">
-          Your scent has no notes yet. Choose a first note and watch its character
-          form here — accords, seasons, performance, all read live.
-        </p>
-      ) : (
-        <div className="flex flex-col gap-6">
-          <AnimatePresence mode="wait">
-            <motion.p
-              key={line}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4, ease: ease.enter }}
-              className="text-balance font-display text-[clamp(19px,2.4vw,24px)] italic leading-snug text-parchment"
-            >
-              {line || 'A sketch, still finding its voice…'}
-            </motion.p>
-          </AnimatePresence>
-
-          <div>
-            <span className="mb-3 block font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-              Accord profile
-            </span>
-            <AccordBar accords={perfume.accords} />
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-[1.2fr_0.8fr]">
-            <div>
-              <span className="mb-3 block font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                Projected performance
-              </span>
-              <PerformanceMeters performance={perfume.performance} />
-            </div>
-            <div>
-              <span className="mb-3 block font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                Wears best in
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {perfume.context.seasons.map((s) => (
-                  <span
-                    key={s}
-                    className="rounded-chip border border-[var(--line)] px-3 py-1 font-sans text-[12px] capitalize text-parchment-dim"
-                  >
-                    {s}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+    <section aria-label="How it reads">
+      <h2 className="font-display text-[24px] leading-8 text-ink">How it reads</h2>
+      {line && <p className="mt-2 max-w-[56ch] text-[17px] leading-7 text-ink-2">{line}</p>}
+      <div className="mt-6 grid gap-10 sm:grid-cols-2">
+        <AccordBar accords={perfume.accords} />
+        <PerformanceMeters performance={perfume.performance} />
+      </div>
+      {(cautions.length > 0 || sparks.length > 0) && (
+        <ul className="mt-8">
+          {cautions.map((c) => (
+            <li key={c.kind} className="border-t border-line py-3 text-[15px] leading-6 text-warn">
+              {c.message}
+            </li>
+          ))}
+          {sparks.map((s) => (
+            <li key={`${s.a}-${s.b}`} className="border-t border-line py-3 text-[15px] leading-6 text-ink-2">
+              {s.message}
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

@@ -16,7 +16,7 @@ import { deriveAccords, deriveContext, derivePerformance } from '../domain/deriv
 import { NOTES, FAMILY_COLOR } from './notes.ts';
 import { RAW, type RawPerfume } from './catalogData.ts';
 import { IMPORTED } from './catalogImported.ts';
-import { PHOTO_IDS } from './photoIds.ts';
+import { PHOTO_IDS } from './photoCredits.ts';
 import { PERFUMER_CREDITS } from './perfumerCredits.ts';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -73,7 +73,7 @@ function build(raw: RawPerfume): Perfume {
     concentration: raw.conc,
     year: raw.year,
     gender: raw.gender,
-    photo: PHOTO_IDS.has(raw.id) ? `${BASE}photos/${raw.id}.jpg` : undefined,
+    photo: PHOTO_IDS.has(raw.id) ? `${BASE}bottles/photo/${raw.id}.webp` : undefined,
     accent,
     pyramid,
     accords,

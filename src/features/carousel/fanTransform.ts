@@ -38,7 +38,7 @@ export function fanTransform(offset: number, maxVisible = MAX_VISIBLE): FanTarge
     scale: Math.max(1 - abs * 0.08, 0.72),
     zIndex: 100 - c,
     opacity: abs > maxVisible ? 0 : 1 - c * 0.12,
-    blur: Math.min(abs * 1.6, 6),
+    blur: 0,
   };
 }
 
@@ -59,6 +59,6 @@ export function flatTransform(offset: number, maxVisible = 1): FanTarget {
     scale: Math.max(1 - abs * 0.1, 0.8),
     zIndex: 100 - c,
     opacity: abs > maxVisible ? 0 : 1 - c * 0.3,
-    blur: Math.min(abs * 1, 2),
+    blur: 0,
   };
 }

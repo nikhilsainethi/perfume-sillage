@@ -1,35 +1,133 @@
-// ============================================================
-// SILLAGE — Discover (/discover)
-// The two thinking acts on their own page: compose a scent
-// profile on the wheel and read the atlas's answer, then set
-// two scents side by side in the comparison engine. Results
-// live in the Library — the CTA carries the filter across.
-// ============================================================
-
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { NOTES, NOTES_LIST, WHEEL_NOTES } from '@/data/notes';
 import { useDiscovery } from '@/store/discoveryStore';
 import { useActivePerfume, useMatches } from '@/store/selectors';
-import { SectionReveal } from '@/shared/ui/SectionReveal';
-import { NotesMatchingEngine } from '@/features/discover/NotesMatchingEngine';
+import { NotePicker } from '@/features/atelier/NotePicker';
 import { ComparisonMatrix } from '@/features/compare/ComparisonMatrix';
 import { PerfumeDetailPanel } from '@/features/detail/PerfumeDetailPanel';
+import { AnimatedNumber } from '@/shared/ui/AnimatedNumber';
+import { Blotter } from '@/shared/ui/Blotter';
+import { Footer } from '@/shared/ui/Footer';
+import { Icon } from '@/shared/ui/Icon';
+import { PerfumeCard } from '@/shared/ui/PerfumeCard';
+import { Segmented } from '@/shared/ui/Segmented';
 
-function scrollToId(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+function Results() {
+  const s = useDiscovery();
+  const matches = useMatches();
+  const ids = s.selectedNoteIds;
+  const otherFilters = s.searchQuery.trim() || s.selectedAccords.length > 0 || s.typeFilter !== 'all';
+
+  const clearOthers = () => {
+    s.setSearch('');
+    s.selectedAccords.forEach((f) => s.toggleAccord(f));
+    s.setTypeFilter('all');
+  };
+
+  if (ids.length === 0)
+    return (
+      <div className="rounded-panel bg-raised p-6 sm:p-8">
+        <h3 className="font-display text-[24px] leading-7 text-ink">Your matches appear here</h3>
+        <p className="mt-2 max-w-[40ch] text-ink-2">
+          Pick one or more notes. A note in the heart of a perfume counts for more than one that is gone in minutes.
+        </p>
+        <p className="mt-6 text-[14px] text-ink-2">Or start from a pair people love</p>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {[
+            ['rose', 'oud'],
+            ['vanilla', 'tobacco'],
+            ['bergamot', 'vetiver'],
+          ].map((pair) => (
+            <li key={pair.join()}>
+              <button type="button" onClick={() => pair.forEach((id) => s.toggleNote(id))} className="btn btn-quiet">
+                {pair.map((id) => NOTES[id].name).join(' and ')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-2">
+        {ids.map((id) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => s.toggleNote(id)}
+            aria-label={`Remove ${NOTES[id]?.name}`}
+            className="flex h-8 items-center gap-2 rounded-control border border-line bg-card pl-3 pr-2 text-[14px] text-ink transition-colors hover:bg-raised"
+          >
+            <Blotter noteId={id} className="!w-7" />
+            {NOTES[id]?.name}
+            <Icon name="x" className="!h-4 !w-4 text-muted" />
+          </button>
+        ))}
+        <button type="button" onClick={s.clearNotes} className="btn btn-text !h-8">
+          Clear
+        </button>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[16px] text-ink">
+          <AnimatedNumber value={matches.length} /> {matches.length === 1 ? 'perfume' : 'perfumes'}
+        </p>
+        {ids.length > 1 && (
+          <Segmented
+            label="Match notes"
+            value={s.matchMode}
+            onChange={s.setMatchMode}
+            options={[
+              { value: 'partial', label: 'Any of them' },
+              { value: 'exact', label: 'All of them' },
+            ]}
+          />
+        )}
+      </div>
+      {otherFilters && (
+        <p className="mt-2 text-[14px] text-ink-2">
+          Filters from the library still apply.{' '}
+          <button type="button" onClick={clearOthers} className="link">
+            Remove them
+          </button>
+        </p>
+      )}
+
+      {matches.length === 0 ? (
+        <p className="mt-6 rounded-card bg-raised p-6 text-ink-2">No perfume has all of these notes. Remove one, or match any of them.</p>
+      ) : (
+        <>
+          <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
+            {matches.slice(0, 6).map(({ perfume, matchedNoteIds }) => (
+              <li key={perfume.id} className="min-w-0">
+                <PerfumeCard
+                  perfume={perfume}
+                  onOpen={s.openDetail}
+                  sizes="200px"
+                  meta={ids.length > 1 ? `${matchedNoteIds.length} of ${ids.length} notes` : undefined}
+                />
+              </li>
+            ))}
+          </ul>
+          <Link to="/library" className="btn btn-lg btn-primary mt-8">
+            See all {matches.length} in the library
+          </Link>
+        </>
+      )}
+    </div>
+  );
 }
 
 export function DiscoverPage() {
   const location = useLocation();
-  const total = useMatches().length;
-  const selectedNoteIds = useDiscovery((s) => s.selectedNoteIds);
   const activePerfume = useActivePerfume();
-  const openDetail = useDiscovery((s) => s.openDetail);
-  const closeDetail = useDiscovery((s) => s.closeDetail);
-  const setComparisonOriginal = useDiscovery((s) => s.setComparisonOriginal);
-  const setComparisonClone = useDiscovery((s) => s.setComparisonClone);
+  const s = useDiscovery();
 
-  // the Finder's "compare my top two" arrives with a target act
+  // links from other pages can ask for the comparison
   useEffect(() => {
     const target = (location.state as { scrollTo?: string } | null)?.scrollTo;
     if (!target) return;
@@ -37,51 +135,47 @@ export function DiscoverPage() {
     return () => window.clearTimeout(t);
   }, [location.state]);
 
-  const onCompare = (originalId: string, cloneId: string) => {
-    setComparisonOriginal(originalId);
-    setComparisonClone(cloneId);
-    closeDetail();
+  const onCompare = (a: string, b: string) => {
+    s.setComparisonOriginal(a);
+    s.setComparisonClone(b);
+    s.closeDetail();
     window.setTimeout(() => scrollToId('compare'), 120);
   };
 
   return (
-    <div className="relative">
-      <main className="relative flex flex-col gap-28 pb-32 pt-10 sm:gap-36">
-        <SectionReveal>
-          <NotesMatchingEngine />
-        </SectionReveal>
-
-        {/* the bridge: composed profile → the Library, filter intact */}
-        <div className="mx-auto -mt-12 w-full max-w-[1180px] px-5 sm:px-8">
-          <Link
-            to="/library"
-            className="group inline-flex items-center gap-2.5 rounded-chip bg-champagne px-6 py-3 font-sans text-[14px] font-medium text-ink outline-none transition-colors hover:bg-champagne-bright hover:text-white"
-          >
-            {selectedNoteIds.length > 0
-              ? `Open the ${total} matches in the Library`
-              : 'Browse the full Library'}
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden className="transition-transform group-hover:translate-x-0.5">
-              <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </Link>
-        </div>
-
-        <SectionReveal>
-          <ComparisonMatrix />
-        </SectionReveal>
+    <>
+      <main className="pt-10 sm:pt-12">
+        <section id="discover" aria-labelledby="discover-title" className="shell">
+          <h1 id="discover-title" className="h-page">
+            Search by smell
+          </h1>
+          <p className="mt-3 max-w-[56ch] text-[17px] leading-7 text-ink-2">
+            Pick the notes you like and see which perfumes carry them
+          </p>
+          <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] lg:gap-16">
+            <NotePicker
+              notes={NOTES_LIST}
+              wheelNotes={WHEEL_NOTES}
+              selectedIds={s.selectedNoteIds}
+              onToggle={s.toggleNote}
+            />
+            <div className="lg:sticky lg:top-24 lg:self-start">
+              <Results />
+            </div>
+          </div>
+        </section>
+        <ComparisonMatrix />
       </main>
+      <Footer />
 
-      {/* local panel host (twins etc.) — no URL sync here; /s/ links live
-          on the Library. Instant unmount on close, same as everywhere. */}
       {activePerfume && (
         <PerfumeDetailPanel
-          key={activePerfume.id}
           perfume={activePerfume}
-          onClose={closeDetail}
-          onOpen={openDetail}
+          onClose={s.closeDetail}
+          onOpen={s.openDetail}
           onCompare={onCompare}
         />
       )}
-    </div>
+    </>
   );
 }

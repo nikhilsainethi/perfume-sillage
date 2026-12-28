@@ -35,7 +35,7 @@ export interface DiscoveryStore {
   matchMode: MatchMode;
   linkClones: boolean;
   sortMode: SortMode;
-  /** null = device default (grid on mobile, fan on desktop) */
+  /** null = the default, grid */
   browseView: BrowseView | null;
 
   // --- view ---
@@ -47,6 +47,9 @@ export interface DiscoveryStore {
   mobileCarousel: { snapIndex: number };
 
   // --- actions ---
+  /** Replace every filter at once. Links into the library use this, so an old
+   *  filter never silently narrows a new question. */
+  showOnly(f: { search?: string; notes?: string[]; families?: AccordFamily[] }): void;
   toggleNote(id: string): void;
   clearNotes(): void;
   toggleAccord(f: AccordFamily): void;
@@ -90,6 +93,15 @@ export const useDiscovery = create<DiscoveryStore>((set) => ({
   isMobile: false,
   mobileCarousel: { snapIndex: 0 },
 
+  showOnly: ({ search = '', notes = [], families = [] }) =>
+    set({
+      searchQuery: search,
+      selectedNoteIds: notes,
+      selectedAccords: families,
+      typeFilter: 'all',
+      matchMode: 'partial',
+      activeIndex: 0,
+    }),
   toggleNote: (id) =>
     set((s) => ({
       selectedNoteIds: s.selectedNoteIds.includes(id)

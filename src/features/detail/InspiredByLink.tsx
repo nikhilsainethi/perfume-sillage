@@ -1,13 +1,8 @@
-// ============================================================
-// SILLAGE — InspiredByLink (§4.1)
-// Surfaces the clone<->original relationship from inside the
-// detail panel: jump to the counterpart, or open it in Compare.
-// Clones are framed as interpretations, never as cheap copies.
-// ============================================================
-
 import type { Perfume } from '@/domain/types';
 import { useCounterpart } from '@/store/selectors';
+import { BottleVisual } from '@/shared/ui/BottleVisual';
 
+/** The original behind an interpretation, or the best known interpretation of an original. */
 export function InspiredByLink({
   perfume,
   onOpen,
@@ -19,44 +14,37 @@ export function InspiredByLink({
 }) {
   const link = useCounterpart(perfume);
   if (!link) return null;
-
   const { counterpart, relationship } = link;
-  const isClone = perfume.type === 'clone';
 
   return (
-    <div className="glass rounded-panel p-5">
-      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
-        {isClone ? 'Inspired by' : 'Has an interpretation'}
-      </span>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="font-display text-[22px] leading-tight text-parchment">
+    <div className="flex items-center gap-4 rounded-card border border-line bg-card p-3">
+      <button
+        type="button"
+        onClick={() => onOpen(counterpart.id)}
+        className="group flex min-w-0 flex-1 items-center gap-4 rounded-control text-left"
+      >
+        <span className="h-20 w-16 shrink-0 overflow-hidden rounded-control">
+          <BottleVisual perfume={counterpart} variant="thumb" />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-[13px] leading-5 text-muted">
+            {perfume.type === 'clone' ? 'Inspired by' : 'Has an interpretation'}
+          </span>
+          <span className="block truncate font-display text-[20px] leading-6 text-ink transition-colors group-hover:text-accent">
             {counterpart.name}
-          </p>
-          <p className="font-sans text-[13px] text-parchment-dim">{counterpart.brand}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => onOpen(counterpart.id)}
-            className="rounded-chip border border-[var(--line)] px-4 py-2 font-sans text-[12px] text-parchment-dim outline-none transition-colors hover:border-champagne hover:text-champagne-bright"
-          >
-            View
-          </button>
-          <button
-            type="button"
-            onClick={() => onCompare(relationship.originalId, relationship.cloneId)}
-            className="rounded-chip bg-champagne px-4 py-2 font-sans text-[12px] font-medium text-obsidian outline-none transition-colors hover:bg-champagne-bright"
-          >
-            Compare the two
-          </button>
-        </div>
-      </div>
-      {relationship.commentary && (
-        <p className="mt-4 border-t border-[var(--line)] pt-4 font-sans text-[14px] italic leading-relaxed text-parchment-dim">
-          “{relationship.commentary}”
-        </p>
-      )}
+          </span>
+          <span className="block truncate text-[14px] leading-5 text-ink-2">
+            {counterpart.brand}, {Math.round(relationship.similarity.overall)}% alike
+          </span>
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onCompare(relationship.originalId, relationship.cloneId)}
+        className="btn btn-quiet"
+      >
+        Compare
+      </button>
     </div>
   );
 }

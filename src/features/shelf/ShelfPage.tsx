@@ -1,19 +1,11 @@
-// ============================================================
-// SILLAGE — My Shelf
-// The collector's cabinet: every saved creation as a bottled
-// card — open, vary, share, or let one go. Export/import keeps
-// the shelf portable (localStorage is honest about itself).
-// ============================================================
-
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
 import { toPerfume, noteCount } from '@/domain/creation';
 import { encodeCreation } from '@/domain/shareCodec';
 import { NOTES, FAMILY_COLOR, FAMILY_LABEL } from '@/data/notes';
 import { useAtelier } from '@/store/atelierStore';
-import { BottleVisual } from '@/shared/ui/BottleVisual';
-import { ease, spring } from '@/shared/motion/motion';
+import { BottleVisual, Flacon } from '@/shared/ui/BottleVisual';
+import { Footer } from '@/shared/ui/Footer';
 
 export function ShelfPage() {
   const creations = useAtelier((s) => s.creations);
@@ -42,7 +34,7 @@ export function ShelfPage() {
       setCopiedId(id);
       window.setTimeout(() => setCopiedId(null), 2000);
     } catch {
-      window.prompt('Copy your share link:', url);
+      window.prompt('Copy the link to this blend', url);
     }
   };
 
@@ -60,179 +52,121 @@ export function ShelfPage() {
     const { added, skipped } = importCreations(text);
     setImportNote(
       added > 0
-        ? `Imported ${added} creation${added === 1 ? '' : 's'}${skipped ? ` (${skipped} skipped)` : ''}.`
-        : 'Nothing new to import.',
+        ? `Imported ${added} ${added === 1 ? 'blend' : 'blends'}${skipped ? `, skipped ${skipped}` : ''}`
+        : 'Nothing new in that file',
     );
     window.setTimeout(() => setImportNote(''), 3500);
   };
 
   return (
-    <main className="mx-auto w-full max-w-[1180px] px-5 pb-28 pt-10 sm:px-8">
-      <motion.header
-        initial={{ opacity: 0, y: 18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: ease.enter }}
-        className="mb-10 flex flex-wrap items-end justify-between gap-4"
-      >
-        <div className="flex flex-col gap-3">
-          <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-champagne-bright">
-            My Shelf
-          </span>
-          <h1 className="font-display text-[clamp(34px,6vw,56px)] leading-[1.03] text-parchment">
-            {creations.length === 0
-              ? 'An empty cabinet, for now.'
-              : `${creations.length} creation${creations.length === 1 ? '' : 's'}, bottled.`}
+    <>
+      <main className="shell pt-10 sm:pt-12">
+        <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+          <h1 className="h-page">
+            My shelf
+            {creations.length > 0 && (
+              <span className="ml-4 align-baseline font-sans text-[16px] tracking-normal text-ink-2">
+                {creations.length} {creations.length === 1 ? 'blend' : 'blends'}
+              </span>
+            )}
           </h1>
-        </div>
-        <div className="flex items-center gap-2.5">
-          {importNote && (
-            <span className="font-sans text-[12px] italic text-champagne-bright">{importNote}</span>
-          )}
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="rounded-chip border border-[var(--line)] px-4 py-2 font-sans text-[12px] text-parchment-dim outline-none transition-colors hover:border-champagne hover:text-champagne-bright"
-          >
-            Import
-          </button>
-          {creations.length > 0 && (
-            <button
-              type="button"
-              onClick={exportAll}
-              className="rounded-chip border border-[var(--line)] px-4 py-2 font-sans text-[12px] text-parchment-dim outline-none transition-colors hover:border-champagne hover:text-champagne-bright"
-            >
-              Export all
+          <div className="flex items-center gap-2">
+            {importNote && (
+              <span role="status" className="mr-2 text-[14px] text-ink-2">
+                {importNote}
+              </span>
+            )}
+            <button type="button" onClick={() => fileRef.current?.click()} className="btn btn-quiet">
+              Import
             </button>
-          )}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void onImportFile(f);
-              e.target.value = '';
-            }}
-          />
-        </div>
-      </motion.header>
+            {creations.length > 0 && (
+              <button type="button" onClick={exportAll} className="btn btn-quiet">
+                Export
+              </button>
+            )}
+            <input
+              ref={fileRef}
+              type="file"
+              accept="application/json"
+              aria-label="Import blends from a file"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void onImportFile(f);
+                e.target.value = '';
+              }}
+            />
+          </div>
+        </header>
 
-      {creations.length === 0 ? (
-        <div className="rounded-panel border border-dashed border-[var(--line)] px-6 py-20 text-center">
-          <p className="font-display text-[22px] text-parchment">
-            Your first composition is waiting.
-          </p>
-          <p className="mx-auto mt-3 max-w-[44ch] font-sans text-[15px] text-parchment-dim">
-            Compose a scent in the Atelier and bottle it — it will live here.
-          </p>
-          <Link
-            to="/atelier"
-            className="mt-6 inline-block rounded-chip bg-champagne px-6 py-3 font-sans text-[13px] font-medium text-ink outline-none transition-colors hover:bg-champagne-bright hover:text-white"
-          >
-            Enter the Atelier
-          </Link>
-        </div>
-      ) : (
-        <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <AnimatePresence initial={false}>
+        {creations.length === 0 ? (
+          <div className="mt-10 grid items-center overflow-hidden rounded-panel bg-stage md:grid-cols-2">
+            <span className="block aspect-square">
+              <Flacon shape="atelier" family="fresh" label="Yours" sizes="(min-width: 768px) 640px, 100vw" />
+            </span>
+            <div className="p-6 sm:p-12">
+              <h2 className="h-section">Nothing here yet</h2>
+              <p className="mt-3 max-w-[40ch] text-[16px] leading-6 text-ink-2">
+                Blends you save in the Atelier are kept on this shelf, in this browser only.
+              </p>
+              <Link to="/atelier" className="btn btn-lg btn-primary mt-6">
+                Make a blend
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <ul className="mt-10 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
             {creations.map((c) => {
               const perfume = toPerfume(c, NOTES, FAMILY_COLOR);
               return (
-                <motion.li
-                  key={c.id}
-                  layout
-                  initial={{ opacity: 0, y: 16, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.94 }}
-                  transition={spring.card}
-                  className="overflow-hidden rounded-panel border border-[var(--line)] bg-white shadow-e1"
-                >
+                <li key={c.id} className="min-w-0">
                   <button
                     type="button"
                     onClick={() => openInAtelier(c.id)}
-                    className="block h-[190px] w-full cursor-pointer overflow-hidden outline-none"
                     aria-label={`Open ${c.name} in the Atelier`}
+                    className="group block w-full rounded-card text-left"
                   >
-                    <BottleVisual perfume={perfume} variant="tile" />
+                    <span className="block aspect-[4/5] overflow-hidden rounded-card">
+                      <BottleVisual perfume={perfume} />
+                    </span>
+                    <span className="mt-3 block truncate font-display text-[20px] leading-6 text-ink transition-colors group-hover:text-accent">
+                      {c.name}
+                    </span>
+                    <span className="block truncate text-[14px] leading-5 text-ink-2">
+                      {noteCount(c.pyramid)} notes, mostly{' '}
+                      {perfume.accords
+                        .slice(0, 2)
+                        .map((a) => FAMILY_LABEL[a.family].toLowerCase())
+                        .join(' and ')}
+                    </span>
+                    <span className="block text-[13px] leading-5 text-muted">
+                      Edited {new Date(c.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                    </span>
                   </button>
-                  <div className="flex flex-col gap-3 p-5">
-                    <div>
-                      <h2 className="truncate font-display text-[22px] leading-tight text-parchment">
-                        {c.name}
-                      </h2>
-                      <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                        {noteCount(c.pyramid)} notes ·{' '}
-                        {new Date(c.updatedAt).toLocaleDateString(undefined, {
-                          month: 'short',
-                          day: 'numeric',
-                        })}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {perfume.accords.slice(0, 3).map((a) => (
-                        <span
-                          key={a.family}
-                          className="rounded-chip px-2.5 py-0.5 font-sans text-[11px]"
-                          style={{
-                            color: FAMILY_COLOR[a.family],
-                            background: `${FAMILY_COLOR[a.family]}1A`,
-                          }}
-                        >
-                          {FAMILY_LABEL[a.family]}
-                        </span>
-                      ))}
-                    </div>
-                    <div className="mt-1 flex items-center gap-2 border-t border-[var(--line)] pt-3">
-                      <button
-                        type="button"
-                        onClick={() => openInAtelier(c.id)}
-                        className="rounded-chip bg-champagne px-3.5 py-1.5 font-sans text-[12px] font-medium text-ink outline-none transition-colors hover:bg-champagne-bright hover:text-white"
-                      >
-                        Open
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => share(c.id)}
-                        className="rounded-chip border border-[var(--line)] px-3 py-1.5 font-sans text-[12px] text-parchment-dim outline-none transition-colors hover:border-champagne hover:text-champagne-bright"
-                      >
-                        {copiedId === c.id ? 'Copied ✓' : 'Share'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => duplicateCreation(c.id)}
-                        className="rounded-chip border border-[var(--line)] px-3 py-1.5 font-sans text-[12px] text-parchment-dim outline-none transition-colors hover:border-champagne hover:text-champagne-bright"
-                      >
-                        Vary
-                      </button>
-                      {confirmingId === c.id ? (
-                        <button
-                          type="button"
-                          onClick={() => deleteCreation(c.id)}
-                          onBlur={() => setConfirmingId(null)}
-                          className="ml-auto rounded-chip px-3 py-1.5 font-sans text-[12px] font-medium outline-none"
-                          style={{ color: '#9C5C50', background: 'rgba(181,120,110,0.14)' }}
-                        >
-                          Sure?
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmingId(c.id)}
-                          aria-label={`Delete ${c.name}`}
-                          className="ml-auto rounded-chip px-2.5 py-1.5 font-sans text-[12px] text-muted outline-none transition-colors hover:text-[#9C5C50]"
-                        >
-                          Delete
-                        </button>
-                      )}
-                    </div>
+                  <div className="-mx-2 mt-1 flex items-center">
+                    <button type="button" onClick={() => share(c.id)} className="btn btn-text !h-9">
+                      {copiedId === c.id ? 'Link copied' : 'Share'}
+                    </button>
+                    <button type="button" onClick={() => duplicateCreation(c.id)} className="btn btn-text !h-9">
+                      Duplicate
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => (confirmingId === c.id ? deleteCreation(c.id) : setConfirmingId(c.id))}
+                      onBlur={() => setConfirmingId(null)}
+                      aria-label={confirmingId === c.id ? `Confirm deleting ${c.name}` : `Delete ${c.name}`}
+                      className={`btn btn-text !h-9 ${confirmingId === c.id ? '!text-warn' : ''}`}
+                    >
+                      {confirmingId === c.id ? 'Delete for good' : 'Delete'}
+                    </button>
                   </div>
-                </motion.li>
+                </li>
               );
             })}
-          </AnimatePresence>
-        </ul>
-      )}
-    </main>
+          </ul>
+        )}
+      </main>
+      <Footer />
+    </>
   );
 }

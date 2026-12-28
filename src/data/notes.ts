@@ -10,15 +10,15 @@ import type { AccordFamily, FragranceNote } from '../domain/types.ts';
 
 /** Accord family -> accent. Deepened so colors read on warm ivory. */
 export const FAMILY_COLOR: Record<AccordFamily, string> = {
-  citrus: '#C9A53C',
-  fresh: '#5E9E86',
-  floral: '#C77E92',
-  woody: '#9A6B45',
-  spicy: '#C2542A',
-  sweet: '#C98A3D',
-  aromatic: '#6B9156',
-  amber: '#B5803F',
-  leather: '#7A4A3A',
+  citrus: '#D9B92E',
+  fresh: '#6DB49B',
+  floral: '#DF8593',
+  woody: '#8C5A2C',
+  spicy: '#D65A22',
+  sweet: '#E0A03A',
+  aromatic: '#93A63F',
+  amber: '#C0741A',
+  leather: '#6B3119',
 };
 
 export const FAMILY_LABEL: Record<AccordFamily, string> = {

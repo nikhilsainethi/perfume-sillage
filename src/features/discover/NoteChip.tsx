@@ -1,54 +1,19 @@
-// ============================================================
-// SILLAGE — NoteChip (§4.2, §12.6)
-// The most-reused atom. Toggles a note in the scent profile.
-// Shared-layout flight to the tray: the chip carries the
-// layoutId only while UNSELECTED, the tray token carries it
-// while SELECTED — so exactly one element owns it at a time
-// and Framer Motion animates the hand-off cleanly.
-// ============================================================
-
-import { motion } from 'framer-motion';
 import type { FragranceNote } from '@/domain/types';
-import { spring } from '@/shared/motion/motion';
+import { Blotter } from '@/shared/ui/Blotter';
 
-export function NoteChip({
-  note,
-  selected,
-  onToggle,
-}: {
-  note: FragranceNote;
-  selected: boolean;
-  onToggle: () => void;
-}) {
+export function NoteChip({ note, selected, onToggle }: { note: FragranceNote; selected: boolean; onToggle: () => void }) {
   return (
-    <motion.button
+    <button
       type="button"
-      layout="position"
-      layoutId={selected ? undefined : `note-${note.id}`}
       aria-pressed={selected}
-      aria-label={`${note.name}, ${note.family} note`}
       title={note.description}
       onClick={onToggle}
-      whileTap={{ scale: 0.94 }}
-      whileHover={{ y: -2 }}
-      transition={spring.chip}
-      className="inline-flex items-center gap-2 rounded-chip px-4 py-2 font-sans text-[13px]
-                 outline-none transition-colors"
-      style={{
-        background: selected ? 'rgba(176,132,60,0.16)' : '#FFFFFF',
-        border: `1px solid ${selected ? '#B0843C' : 'var(--line)'}`,
-        color: selected ? '#8A6526' : '#6E6456',
-        minHeight: 36,
-      }}
+      className={`flex h-10 w-full min-w-0 items-center gap-2.5 rounded-control px-2.5 text-left text-[14px] transition-colors ${
+        selected ? 'bg-ink text-white' : 'text-ink hover:bg-raised'
+      }`}
     >
-      <span
-        className="inline-block h-2 w-2 shrink-0 rounded-full"
-        style={{
-          background: note.color,
-          boxShadow: selected ? `0 0 8px ${note.color}` : 'none',
-        }}
-      />
-      {note.name}
-    </motion.button>
+      <Blotter color={note.color} className="!w-8" />
+      <span className="truncate">{note.name}</span>
+    </button>
   );
 }

@@ -1,97 +1,121 @@
-// ============================================================
-// SILLAGE — PerfumeDetailPanel (§4.2)
-// Full profile in a right drawer (desktop) / bottom sheet
-// (mobile). The bottle morphs in via shared layoutId; focus is
-// trapped; Esc and backdrop close. Portaled above everything.
-// ============================================================
+// The scent sheet. The bottle holds the left side for as long as the sheet is
+// open; everything known about it reads down the right. Previous and next step
+// through whatever list the reader came from, so a filtered library can be
+// walked bottle by bottle without closing anything.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { useDiscovery } from '@/store/discoveryStore';
+import { motion, useReducedMotion } from 'framer-motion';
 import type { Perfume } from '@/domain/types';
+import { useDiscovery } from '@/store/discoveryStore';
 import { NOTES } from '@/data/notes';
 import { IMPORTED_IDS, PERFUMES, PERFUME_BY_ID } from '@/data/perfumes';
+import { PHOTO_CREDITS } from '@/data/photoCredits';
 import { LINES } from '@/data/lines';
 import { compare } from '@/domain/comparison';
-import { useIsMobile } from '@/shared/hooks/useMediaQuery';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
-import { spring } from '@/shared/motion/motion';
-import { OriginalCloneBadge } from '@/shared/ui/OriginalCloneBadge';
+import { ease } from '@/shared/motion/motion';
+import GlareHover from '@/shared/reactbits/GlareHover';
 import { BottleVisual } from '@/shared/ui/BottleVisual';
+import { SHAPE_MEANING } from '@/shared/ui/bottle';
+import { Icon } from '@/shared/ui/Icon';
 import { OlfactoryPyramid } from './OlfactoryPyramid';
 import { AccordBar } from './AccordBar';
 import { PerformanceMeters } from './PerformanceMeters';
 import { InspiredByLink } from './InspiredByLink';
 
-const CONCENTRATION_LABEL: Record<string, string> = {
+const CONCENTRATION: Record<string, string> = {
   extrait: 'Extrait',
   parfum: 'Parfum',
-  edp: 'Eau de Parfum',
-  edt: 'Eau de Toilette',
-  edc: 'Eau de Cologne',
+  edp: SHAPE_MEANING.edp,
+  edt: SHAPE_MEANING.edt,
+  edc: SHAPE_MEANING.edc,
 };
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+const list = (items: string[]) => {
+  const s = items.join(', ');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+function Section({ title, aside, children }: { title: string; aside?: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="mb-4 font-mono text-[11px] uppercase tracking-[0.18em] text-champagne-bright">
-        {title}
-      </h3>
+      <div className="mb-4 flex items-baseline gap-3">
+        <h3 className="font-display text-[22px] leading-7 text-ink">{title}</h3>
+        {aside && <span className="text-[13px] text-muted">{aside}</span>}
+      </div>
       {children}
     </section>
   );
 }
 
-function MetaPill({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="rounded-chip border border-[var(--line)] px-3 py-1 font-sans text-[12px] capitalize text-parchment-dim">
-      {children}
-    </span>
-  );
-}
-
 export function PerfumeDetailPanel({
   perfume,
+  siblings,
   onClose,
   onOpen,
   onCompare,
 }: {
   perfume: Perfume;
+  /** ids of the list this sheet was opened from, in order */
+  siblings?: string[];
   onClose: () => void;
   onOpen: (id: string) => void;
   onCompare: (originalId: string, cloneId: string) => void;
 }) {
-  const isMobile = useIsMobile();
+  const reduce = useReducedMotion() ?? false;
   const trapRef = useFocusTrap<HTMLDivElement>(true, onClose);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const [linkCopied, setLinkCopied] = useState(false);
-  const setSearch = useDiscovery((s) => s.setSearch);
-  const clearNotes = useDiscovery((s) => s.clearNotes);
+  const showOnly = useDiscovery((s) => s.showOnly);
+  const closeDetail = useDiscovery((s) => s.closeDetail);
   const navigate = useNavigate();
 
-  const openPerfumerInAtlas = () => {
-    if (!perfume.perfumer) return;
-    // search by the first individual name — collaborations match by substring
-    const first = perfume.perfumer.split(/,|&/)[0]?.trim() ?? perfume.perfumer;
-    setSearch(first);
-    clearNotes(); // a navigation click starts fresh — no stale intersections
-    onClose();
+  const at = siblings?.indexOf(perfume.id) ?? -1;
+  const prevId = at > 0 ? siblings![at - 1] : undefined;
+  const nextId = at >= 0 ? siblings![at + 1] : undefined;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'ArrowLeft' && prevId) onOpen(prevId);
+      if (e.key === 'ArrowRight' && nextId) onOpen(nextId);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [prevId, nextId, onOpen]);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    trapRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [perfume.id, trapRef]);
+
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+
+  const openPerfumer = (name: string) => {
+    showOnly({ search: name });
+    closeDetail();
     navigate('/library');
   };
 
-  const copyScentLink = async () => {
+  const copyLink = async () => {
     const url = `${window.location.origin}${window.location.pathname}#/s/${perfume.id}`;
     try {
       await navigator.clipboard.writeText(url);
       setLinkCopied(true);
       window.setTimeout(() => setLinkCopied(false), 2000);
     } catch {
-      window.prompt('Copy link to this scent:', url);
+      window.prompt('Copy the link to this perfume', url);
     }
   };
 
-  // scent twins: the whole atlas ranked against this perfume
   const twins = useMemo(
     () =>
       PERFUMES.filter((p) => p.id !== perfume.id)
@@ -101,271 +125,225 @@ export function PerfumeDetailPanel({
     [perfume],
   );
 
-  // lock body scroll while open
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
+  const line = LINES.get(perfume.id);
+  const flankers = line?.memberIds.filter((id) => id !== perfume.id && PERFUME_BY_ID[id]) ?? [];
+  const imported = IMPORTED_IDS.has(perfume.id);
+  const credit = perfume.photo ? PHOTO_CREDITS[perfume.id] : undefined;
+  const perfumers = perfume.perfumer?.split(/,|&/).map((s) => s.trim()).filter(Boolean) ?? [];
 
-  const meta = [
-    perfume.concentration && CONCENTRATION_LABEL[perfume.concentration],
-    perfume.year,
-    perfume.gender,
-  ].filter(Boolean);
+  const facts: [string, React.ReactNode][] = [
+    ...(perfumers.length
+      ? ([
+          [
+            perfumers.length > 1 ? 'Perfumers' : 'Perfumer',
+            perfumers.map((n, i) => (
+              <span key={n}>
+                {i > 0 && ', '}
+                <button type="button" onClick={() => openPerfumer(n)} className="link">
+                  {n}
+                </button>
+              </span>
+            )),
+          ],
+        ] as [string, React.ReactNode][])
+      : []),
+    ['Concentration', perfume.concentration ? CONCENTRATION[perfume.concentration] : 'Not recorded'],
+    ...(perfume.gender ? ([['Marketed as', list([perfume.gender])]] as [string, React.ReactNode][]) : []),
+    ['Season', list(perfume.context.seasons)],
+    ...(perfume.context.moods.length ? ([['Mood', list(perfume.context.moods)]] as [string, React.ReactNode][]) : []),
+    ...(perfume.context.occasions.length
+      ? ([['Occasion', list(perfume.context.occasions)]] as [string, React.ReactNode][])
+      : []),
+  ];
 
-  const slide = isMobile
-    // Exit is a FADE on purpose: transform exits (x/y '100%') silently never
-    // started on this portal'd panel — AnimatePresence then kept a zombie
-    // panel + click-blocking overlay over the whole page after every close.
-    // Opacity exits complete reliably here (the backdrop proves it nightly).
-    ? {
-        initial: { y: '100%' },
-        animate: { y: 0 },
-        exit: { opacity: 0, transition: { duration: 0.22, ease: 'easeIn' as const } },
-      }
-    : {
-        initial: { x: '100%' },
-        animate: { x: 0 },
-        exit: { opacity: 0, transition: { duration: 0.22, ease: 'easeIn' as const } },
-      };
+  const steps = siblings && siblings.length > 1 && at >= 0 && (
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={() => prevId && onOpen(prevId)}
+        disabled={!prevId}
+        aria-label="Previous perfume"
+        className="btn btn-quiet btn-icon"
+      >
+        <Icon name="prev" />
+      </button>
+      <button
+        type="button"
+        onClick={() => nextId && onOpen(nextId)}
+        disabled={!nextId}
+        aria-label="Next perfume"
+        className="btn btn-quiet btn-icon"
+      >
+        <Icon name="next" />
+      </button>
+      <span className="ml-1 whitespace-nowrap text-[13px] tabular-nums text-ink-2">
+        {at + 1} of {siblings.length}
+      </span>
+    </div>
+  );
 
   return createPortal(
     <div className="fixed inset-0 z-50">
-      {/* backdrop */}
       <motion.button
         type="button"
-        aria-label="Close detail"
+        aria-label="Close"
+        tabIndex={-1}
         onClick={onClose}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.3 }}
-        className="absolute inset-0 cursor-default bg-[rgba(40,30,20,0.32)] backdrop-blur-sm outline-none"
+        transition={{ duration: 0.2 }}
+        className="absolute inset-0 cursor-default bg-[rgba(29,28,25,0.42)]"
       />
 
-      {/* panel */}
       <motion.div
         ref={trapRef}
         role="dialog"
         aria-modal="true"
+        tabIndex={-1}
         aria-label={`${perfume.name} by ${perfume.brand}`}
-        {...slide}
-        transition={spring.panel}
-        className={`scrollbar-thin absolute overflow-y-auto bg-espresso shadow-e3 ${
-          isMobile
-            ? 'inset-x-0 bottom-0 max-h-[92vh] rounded-t-panel'
-            : 'right-0 top-0 h-full w-[clamp(360px,42vw,560px)] border-l border-[var(--line)]'
-        }`}
+        initial={reduce ? { opacity: 0 } : { opacity: 0, x: 24 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.36, ease: ease.enter }}
+        className="absolute inset-y-0 right-0 w-full overflow-y-auto bg-page shadow-e3 lg:grid lg:w-[min(1240px,94vw)] lg:grid-cols-[minmax(0,46fr)_minmax(0,54fr)] lg:overflow-hidden"
       >
-        {isMobile && (
-          <div className="sticky top-0 z-10 flex justify-center bg-espresso pt-3">
-            <span className="h-1.5 w-12 rounded-full bg-[rgba(124,115,103,0.5)]" />
+        {/* the bottle */}
+        <div className="sheet-bottle relative aspect-[4/5] max-h-[68vh] w-full lg:aspect-auto lg:h-full lg:max-h-none">
+          <GlareHover
+            width="100%"
+            height="100%"
+            borderRadius="0px"
+            variant="sheen"
+            glareOpacity={0.55}
+            glareSize={36}
+            glareAngle={-60}
+            softness={0.9}
+            rimGlint={false}
+            transitionDuration={1100}
+          >
+            <BottleVisual key={perfume.id} perfume={perfume} sizes="(min-width: 1024px) 760px, 100vw" priority />
+          </GlareHover>
+          <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-4 sm:inset-x-6 sm:bottom-6">
+            {steps || <span />}
+            <span className="max-w-[20ch] text-right text-[13px] leading-[18px] text-ink-2">
+              {credit ? (
+                <>
+                  Photo{' '}
+                  <a href={credit.source} target="_blank" rel="noreferrer" className="link">
+                    {credit.author}
+                  </a>
+                  , {credit.licence}
+                </>
+              ) : (
+                'Rendered flacon, not the maker’s bottle'
+              )}
+            </span>
           </div>
-        )}
+        </div>
 
-        {/* close */}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full border border-[var(--line)] bg-[#FFFFFF] text-parchment-dim outline-none transition-colors hover:text-champagne-bright"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
-        </button>
-
-        <div className="flex flex-col gap-9 p-6 sm:p-9">
-          {/* hero */}
-          <header className="flex flex-col items-center gap-4 text-center">
-            <div
-              className="relative flex w-full justify-center rounded-panel py-2"
-              style={{
-                background: perfume.accent
-                  ? `radial-gradient(60% 70% at 50% 50%, ${perfume.accent}1f, transparent 72%)`
-                  : undefined,
-              }}
-            >
-              {/* NO layoutId here: sharing one with the fan card pinned the
-                  exiting panel's transform at identity, so the exit slide
-                  never ran and AnimatePresence kept a zombie panel over the
-                  page. The morph was cosmetic; closing has to work. */}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.35, ease: 'easeOut' }}
-                className="aspect-[4/5] w-[230px] overflow-hidden rounded-panel border border-[var(--line)] bg-white shadow-e1"
-              >
-                <BottleVisual perfume={perfume} variant="tile" />
-              </motion.div>
-            </div>
-            <div className="flex flex-col items-center gap-2">
-              <span className="font-mono text-[12px] uppercase tracking-[0.18em] text-parchment-dim">
+        {/* everything known about it */}
+        <div ref={scrollRef} className="scrollbar-thin min-w-0 lg:h-full lg:overflow-y-auto">
+          <div className="flex flex-col gap-10 px-5 pb-16 pt-8 sm:px-8 lg:px-12 lg:pb-20 lg:pt-16">
+            <header>
+              <p className="text-[15px] text-ink-2">
                 {perfume.brand}
-              </span>
-              <h2 className="font-display text-[clamp(34px,7vw,52px)] leading-[1.04] text-parchment">
+                {perfume.year ? <span className="tabular-nums">, {perfume.year}</span> : null}
+              </p>
+              <h2 className="mt-1 text-balance pr-12 font-display text-[40px] leading-[1.04] tracking-[-0.02em] text-ink sm:text-[56px]">
                 {perfume.name}
               </h2>
-              <div className="flex items-center gap-2.5">
-                <OriginalCloneBadge type={perfume.type} size="md" />
-                <button
-                  type="button"
-                  onClick={copyScentLink}
-                  className="rounded-chip border border-[var(--line)] px-3 py-1.5 font-sans text-[11.5px] text-parchment-dim outline-none transition-colors hover:border-champagne hover:text-champagne-bright"
-                >
-                  {linkCopied ? 'Link copied ✓' : 'Copy link'}
+              <p className="mt-5 max-w-[56ch] text-[17px] leading-7 text-ink-2">{perfume.description}</p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                <button type="button" onClick={() => onCompare(perfume.id, twins[0].p.id)} className="btn btn-primary">
+                  Compare with its closest match
+                </button>
+                <button type="button" onClick={copyLink} className="btn btn-quiet">
+                  <Icon name={linkCopied ? 'check' : 'link'} />
+                  {linkCopied ? 'Link copied' : 'Copy link'}
                 </button>
               </div>
-            </div>
-            {meta.length > 0 && (
-              <div className="flex flex-wrap justify-center gap-2">
-                {meta.map((m) => (
-                  <MetaPill key={String(m)}>{m}</MetaPill>
-                ))}
-              </div>
-            )}
-          </header>
+            </header>
 
-          <p className="text-balance text-center font-sans text-[16px] leading-relaxed text-parchment-dim">
-            {perfume.description}
-          </p>
-
-          <Section title="The pyramid">
-            <OlfactoryPyramid pyramid={perfume.pyramid} />
-          </Section>
-
-          <div className="grid grid-cols-1 gap-9 sm:grid-cols-2">
-            <Section title="Accord profile">
-              <AccordBar accords={perfume.accords} />
+            <Section title="Notes" aside="A longer stain means a stronger note">
+              <OlfactoryPyramid pyramid={perfume.pyramid} />
             </Section>
-            <Section
-              title={
-                IMPORTED_IDS.has(perfume.id) ? 'Performance — estimated' : 'Performance'
-              }
-            >
-              <PerformanceMeters performance={perfume.performance} />
-            </Section>
-          </div>
 
-          <Section title="When to wear">
-            <div className="flex flex-wrap gap-2">
-              {[...perfume.context.seasons, ...perfume.context.moods, ...perfume.context.occasions].map(
-                (tag) => (
-                  <MetaPill key={tag}>{tag}</MetaPill>
-                ),
-              )}
-            </div>
-          </Section>
+            <InspiredByLink perfume={perfume} onOpen={onOpen} onCompare={onCompare} />
 
-          {perfume.perfumer && (
-            <p className="font-sans text-[13px] text-muted">
-              Composed by{' '}
-              <button
-                type="button"
-                onClick={openPerfumerInAtlas}
-                title={`See everything by ${perfume.perfumer} in the atlas`}
-                className="text-parchment-dim underline decoration-[rgba(176,132,60,0.4)] underline-offset-2 outline-none transition-colors hover:text-champagne-bright"
-              >
-                {perfume.perfumer}
-              </button>
-              {perfume.house ? ` · ${perfume.house}` : ''}
-            </p>
-          )}
-
-          <InspiredByLink perfume={perfume} onOpen={onOpen} onCompare={onCompare} />
-
-          {/* fragrance line — detected from the data itself */}
-          {(() => {
-            const line = LINES.get(perfume.id);
-            if (!line) return null;
-            const siblings = line.memberIds.filter((id) => id !== perfume.id);
-            if (siblings.length === 0) return null;
-            return (
-              <Section title={`The ${line.rootName} line`}>
-                <div className="flex flex-wrap gap-2">
-                  {siblings.map((id) => {
-                    const sib = PERFUME_BY_ID[id];
-                    if (!sib) return null;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => onOpen(id)}
-                        className="inline-flex items-center gap-2 rounded-chip border border-[var(--line)] px-3.5 py-1.5 font-sans text-[13px] text-parchment-dim outline-none transition-colors hover:border-champagne hover:text-champagne-bright"
-                      >
-                        {sib.name}
-                        {sib.year && (
-                          <span className="font-mono text-[10px] text-muted">{sib.year}</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+            <div className="grid grid-cols-1 gap-10 sm:grid-cols-2">
+              <Section title="Families">
+                <AccordBar accords={perfume.accords} />
               </Section>
-            );
-          })()}
+              <Section title="On skin" aside={imported ? 'Estimated from its notes' : undefined}>
+                <PerformanceMeters performance={perfume.performance} />
+              </Section>
+            </div>
 
-          {/* scent twins — nearest neighbors in the whole atlas */}
-          {twins.length > 0 && (
-            <Section title="Scent twins">
-              <ul className="flex flex-col gap-2">
+            <Section title="Details">
+              <dl className="grid grid-cols-[132px_1fr] text-[15px] leading-6">
+                {facts.map(([k, v]) => (
+                  <div key={k} className="col-span-2 grid grid-cols-subgrid border-t border-line py-2">
+                    <dt className="text-ink-2">{k}</dt>
+                    <dd className="text-ink">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Section>
+
+            {flankers.length > 0 && (
+              <Section title={`Others in the ${line!.rootName} line`}>
+                <ul className="flex flex-wrap gap-2">
+                  {flankers.map((id) => (
+                    <li key={id}>
+                      <button type="button" onClick={() => onOpen(id)} className="btn btn-quiet">
+                        {PERFUME_BY_ID[id].name}
+                        <span className="tabular-nums text-muted">{PERFUME_BY_ID[id].year}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
+
+            <Section title="Smells closest to">
+              <ul className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-5">
                 {twins.map(({ p, overall }) => (
-                  <li
-                    key={p.id}
-                    className="flex items-center gap-3 rounded-input border border-[var(--line)] bg-white/80 px-3 py-2"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onOpen(p.id)}
-                      className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none"
-                      aria-label={`Open ${p.name}`}
-                    >
-                      <span className="h-11 w-8 shrink-0 overflow-hidden rounded-[7px]">
-                        <BottleVisual perfume={p} variant="thumb" />
+                  <li key={p.id} className="min-w-0">
+                    <button type="button" onClick={() => onOpen(p.id)} className="group block w-full rounded-control text-left">
+                      <span className="block aspect-[4/5] overflow-hidden rounded-control">
+                        <BottleVisual perfume={p} sizes="150px" />
                       </span>
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-2">
-                          <span className="truncate font-display text-[16px] leading-tight text-parchment">
-                            {p.name}
-                          </span>
-                          {p.type === 'clone' && <OriginalCloneBadge type="clone" />}
-                        </span>
-                        <span className="block truncate font-sans text-[12px] text-parchment-dim">
-                          {p.brand}
-                        </span>
+                      <span className="mt-2 block truncate font-display text-[16px] leading-5 text-ink transition-colors group-hover:text-accent">
+                        {p.name}
                       </span>
+                      <span className="block truncate text-[13px] leading-5 text-ink-2">{p.brand}</span>
                     </button>
-                    <span className="shrink-0 font-display text-[19px] text-champagne-bright">
-                      {overall}
-                      <span className="ml-0.5 font-sans text-[10px] text-muted">%</span>
-                    </span>
                     <button
                       type="button"
                       onClick={() => onCompare(perfume.id, p.id)}
-                      className="shrink-0 rounded-chip border border-[var(--line)] px-3 py-1.5 font-sans text-[11.5px] text-parchment-dim outline-none transition-colors hover:border-champagne hover:text-champagne-bright"
+                      aria-label={`Compare ${perfume.name} with ${p.name}, ${overall}% alike`}
+                      className="link text-[13px] leading-5"
                     >
-                      Compare
+                      <span className="tabular-nums">{overall}% alike</span>
                     </button>
                   </li>
                 ))}
               </ul>
             </Section>
-          )}
 
-          {/* note count + provenance footnote */}
-          <p className="font-mono text-[11px] text-muted">
-            {
-              [...perfume.pyramid.top, ...perfume.pyramid.heart, ...perfume.pyramid.base].filter(
-                (n) => NOTES[n.noteId],
-              ).length
-            }{' '}
-            notes across three tiers
-            {IMPORTED_IDS.has(perfume.id) && ' · pyramid from community data (Parfumo, CC0)'}
-          </p>
+            {imported && (
+              <p className="text-[13px] text-muted">Notes come from the Parfumo community dataset, CC0</p>
+            )}
+          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="btn btn-quiet btn-icon fixed right-4 top-4 z-10 lg:absolute lg:right-6 lg:top-6"
+        >
+          <Icon name="x" />
+        </button>
       </motion.div>
     </div>,
     document.body,

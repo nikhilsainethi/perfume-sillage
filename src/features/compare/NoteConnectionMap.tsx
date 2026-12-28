@@ -1,10 +1,5 @@
-// ============================================================
-// SILLAGE — NoteConnectionMap (§7.3, §12.8)
-// SVG overlay that measures matching note elements in the two
-// pyramids and draws a bézier between each shared note. Edge x
-// is derived from offsetWidth (layout, not transformed) so the
-// reveal scale-in never distorts the anchor points.
-// ============================================================
+// Draws a line between every pair of matching note rows. Widths come from
+// layout, not from the transformed box, so an entrance never bends a line.
 
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -24,8 +19,8 @@ export function NoteConnectionMap({
   revision,
 }: {
   containerRef: React.RefObject<HTMLElement | null>;
-  originalRefs: Map<string, HTMLElement>;
-  cloneRefs: Map<string, HTMLElement>;
+  originalRefs: React.RefObject<Map<string, HTMLElement>>;
+  cloneRefs: React.RefObject<Map<string, HTMLElement>>;
   matches: { noteId: string; color: string }[];
   /** Changes when the pair switches, forcing a re-measure. */
   revision: string;
@@ -38,15 +33,15 @@ export function NoteConnectionMap({
     const box = host.getBoundingClientRect();
     const next: Line[] = [];
     for (const m of matches) {
-      const a = originalRefs.get(m.noteId);
-      const b = cloneRefs.get(m.noteId);
+      const a = originalRefs.current.get(m.noteId);
+      const b = cloneRefs.current.get(m.noteId);
       if (!a || !b) continue;
       const ra = a.getBoundingClientRect();
       const rb = b.getBoundingClientRect();
       // centers are stable under transform-scale; widths come from layout
-      const ax = ra.left + ra.width / 2 - box.left + a.offsetWidth / 2;
+      const ax = ra.left + ra.width / 2 - box.left + a.offsetWidth / 2 + 6;
       const ay = ra.top + ra.height / 2 - box.top;
-      const bx = rb.left + rb.width / 2 - box.left - b.offsetWidth / 2;
+      const bx = rb.left + rb.width / 2 - box.left - b.offsetWidth / 2 - 6;
       const by = rb.top + rb.height / 2 - box.top;
       const mx = (ax + bx) / 2;
       next.push({
@@ -88,8 +83,7 @@ export function NoteConnectionMap({
           fill="none"
           stroke={l.color}
           strokeWidth={1.5}
-          strokeOpacity={0.75}
-          style={{ filter: 'drop-shadow(0 0 4px rgba(176,132,60,0.4))' }}
+          strokeOpacity={0.9}
           initial={{ pathLength: 0, opacity: 0 }}
           animate={{ pathLength: 1, opacity: 1 }}
           transition={{ duration: 0.52, ease: ease.enter, delay: i * stagger.connectors }}

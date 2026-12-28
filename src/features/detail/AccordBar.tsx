@@ -1,36 +1,27 @@
-// ============================================================
-// SILLAGE — AccordBar (§4.1)
-// The overall accord profile as labelled, family-colored bars.
-// Color is never the only signal — every bar carries its label.
-// ============================================================
-
-import { motion } from 'framer-motion';
 import type { Accord } from '@/domain/types';
 import { FAMILY_COLOR, FAMILY_LABEL } from '@/data/notes';
-import { ease } from '@/shared/motion/motion';
 
+/** Shares of a whole, so one stacked bar. */
 export function AccordBar({ accords }: { accords: Accord[] }) {
   const sorted = [...accords].sort((a, b) => b.weight - a.weight);
-  const max = sorted[0]?.weight || 1;
+  const total = sorted.reduce((s, a) => s + a.weight, 0) || 1;
 
   return (
-    <ul className="flex flex-col gap-2.5">
-      {sorted.map((accord, i) => (
-        <li key={accord.family} className="flex items-center gap-3">
-          <span className="w-[68px] shrink-0 text-right font-mono text-[11px] uppercase tracking-[0.1em] text-parchment-dim">
-            {FAMILY_LABEL[accord.family]}
-          </span>
-          <div className="relative h-2.5 flex-1 overflow-hidden rounded-chip bg-[rgba(124,115,103,0.16)]">
-            <motion.span
-              className="absolute inset-y-0 left-0 rounded-chip"
-              style={{ background: FAMILY_COLOR[accord.family] }}
-              initial={{ width: 0 }}
-              animate={{ width: `${(accord.weight / max) * 100}%` }}
-              transition={{ duration: 0.6, ease: ease.move, delay: 0.1 + i * 0.05 }}
-            />
-          </div>
-        </li>
-      ))}
-    </ul>
+    <div>
+      <div className="flex h-7 gap-0.5 overflow-hidden rounded-[6px]" aria-hidden>
+        {sorted.map((a) => (
+          <span key={a.family} style={{ flexGrow: a.weight, flexBasis: 0, background: FAMILY_COLOR[a.family] }} />
+        ))}
+      </div>
+      <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-[14px] leading-6">
+        {sorted.map((a) => (
+          <li key={a.family} className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: FAMILY_COLOR[a.family] }} />
+            <span className="text-ink">{FAMILY_LABEL[a.family]}</span>
+            <span className="ml-auto tabular-nums text-ink-2">{Math.round((a.weight / total) * 100)}%</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

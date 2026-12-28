@@ -1,54 +1,46 @@
-// ============================================================
-// SILLAGE — BrowseGrid (ACT 2, the workhorse view)
-// The fan is theater; this is the library. Every match at once
-// in a responsive grid, cheap to scan, cheap to render
-// (content-visibility skips offscreen cards). Default on mobile.
-// ============================================================
-
+import { useEffect, useRef, useState } from 'react';
 import type { Perfume } from '@/domain/types';
-import { BottleVisual } from '@/shared/ui/BottleVisual';
-import { OriginalCloneBadge } from '@/shared/ui/OriginalCloneBadge';
+import { PerfumeCard } from '@/shared/ui/PerfumeCard';
 
-export function BrowseGrid({
-  perfumes,
-  onOpen,
-}: {
-  perfumes: Perfume[];
-  onOpen: (id: string) => void;
-}) {
+const STEP = 40;
+
+/** Every match at once, dealt out as the reader scrolls. */
+export function BrowseGrid({ perfumes, onOpen }: { perfumes: Perfume[]; onOpen: (id: string) => void }) {
+  const [shown, setShown] = useState(STEP);
+  const [list, setList] = useState(perfumes);
+  if (list !== perfumes) {
+    setList(perfumes);
+    setShown(STEP);
+  }
+  const sentinel = useRef<HTMLDivElement>(null);
+
+  const more = shown < perfumes.length;
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !more) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setShown((n) => n + STEP), {
+      rootMargin: '1200px',
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [more, shown]);
+
   return (
-    <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        {perfumes.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => onOpen(p.id)}
-            style={{ contentVisibility: 'auto', containIntrinsicSize: '260px' }}
-            className="group overflow-hidden rounded-card border border-[var(--line)] bg-[#FFFFFF] text-left shadow-e1 outline-none transition-shadow hover:shadow-e2 focus-visible:shadow-focus"
-          >
-            <span className="block h-36 w-full overflow-hidden sm:h-40">
-              <BottleVisual
-                perfume={p}
-                variant="thumb"
-                className="transition-transform duration-500 group-hover:scale-[1.04]"
-              />
-            </span>
-            <span className="block px-3.5 pb-3.5 pt-3">
-              <span className="block truncate font-display text-[15px] leading-snug text-parchment">
-                {p.name}
-              </span>
-              <span className="mt-0.5 block truncate font-sans text-[12px] text-muted">
-                {p.brand}
-                {p.year ? ` · ${p.year}` : ''}
-              </span>
-              <span className="mt-2 inline-flex">
-                <OriginalCloneBadge type={p.type} />
-              </span>
-            </span>
-          </button>
+    <>
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 xl:grid-cols-4">
+        {perfumes.slice(0, shown).map((p) => (
+          <li key={p.id} className="min-w-0">
+            <PerfumeCard perfume={p} onOpen={onOpen} sizes="(min-width: 1280px) 250px, (min-width: 640px) 30vw, 46vw" />
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+      {more && (
+        <div ref={sentinel} className="mt-10 flex justify-center">
+          <button type="button" onClick={() => setShown((n) => n + STEP)} className="btn btn-quiet">
+            Show more
+          </button>
+        </div>
+      )}
+    </>
   );
 }

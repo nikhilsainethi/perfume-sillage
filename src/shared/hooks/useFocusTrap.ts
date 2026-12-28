@@ -27,9 +27,9 @@ export function useFocusTrap<T extends HTMLElement>(
         (el) => el.offsetParent !== null,
       );
 
-    // Move focus into the panel.
-    const first = focusables()[0] ?? container;
-    first.focus({ preventScroll: true });
+    // Focus the dialog itself, so its name is announced and no control lights up.
+    const start = container.tabIndex === -1 ? container : (focusables()[0] ?? container);
+    start.focus({ preventScroll: true });
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {

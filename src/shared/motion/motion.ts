@@ -1,33 +1,15 @@
-// ============================================================
-// SILLAGE — Motion tokens (§9.1)
-// Single source of truth for easings, springs, durations and
-// stagger. Slow, weighted, intentional — never bouncy.
-// ============================================================
-
+// One curve, a few durations. Nothing overshoots.
 import type { Transition } from 'framer-motion';
 
-export const ease = {
-  enter: [0.22, 1, 0.36, 1] as const, // expo-out — reveals
-  move: [0.65, 0, 0.35, 1] as const, // in-out — positional
-};
+const curve = [0.22, 1, 0.36, 1] as const;
+
+export const ease = { enter: curve, move: curve };
 
 export const spring = {
-  card: { type: 'spring', stiffness: 200, damping: 30, mass: 1 } as Transition, // carousel/layout
-  panel: { type: 'spring', stiffness: 130, damping: 22 } as Transition, // drawers/soft UI
-  chip: { type: 'spring', stiffness: 260, damping: 18 } as Transition, // pops
-  hover: { type: 'spring', stiffness: 320, damping: 24 } as Transition, // card hover
+  card: { duration: 0.45, ease: curve } as Transition,
+  panel: { duration: 0.42, ease: curve } as Transition,
+  chip: { duration: 0.2, ease: curve } as Transition,
+  hover: { duration: 0.16, ease: curve } as Transition,
 };
 
-export const duration = {
-  reveal: 0.56,
-  move: 0.42,
-  micro: 0.24,
-  draw: 0.52,
-};
-
-export const stagger = {
-  notes: 0.04,
-  cards: 0.018,
-  axes: 0.03,
-  connectors: 0.06,
-};
+export const stagger = { notes: 0.03, connectors: 0.05 };

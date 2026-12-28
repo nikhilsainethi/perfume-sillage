@@ -1,16 +1,9 @@
-// ============================================================
-// SILLAGE — PerfumeSelector (§4.1)
-// Accessible, searchable listbox over the WHOLE atlas — pair
-// an original with its interpretation, a flanker with its
-// parent, or two rivals. Type to narrow; ↑/↓ move, Enter
-// selects, Esc closes.
-// ============================================================
-
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { PERFUMES, PERFUME_BY_ID } from '@/data/perfumes';
 import { ease } from '@/shared/motion/motion';
 import { BottleVisual } from '@/shared/ui/BottleVisual';
+import { Icon } from '@/shared/ui/Icon';
 import { OriginalCloneBadge } from '@/shared/ui/OriginalCloneBadge';
 
 const MAX_SHOWN = 48;
@@ -36,8 +29,7 @@ export function PerfumeSelector({
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const accent = role === 'original' ? '#B0702F' : '#B5786E';
-  const roleLabel = role === 'original' ? 'Reference' : 'Compared with';
+  const roleLabel = role === 'original' ? 'First perfume' : 'Second perfume';
 
   const options = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -58,14 +50,16 @@ export function PerfumeSelector({
 
   useEffect(() => {
     if (open) {
-      setQuery('');
-      setHighlight(0);
       // focus the filter box once the dropdown paints
       window.setTimeout(() => inputRef.current?.focus(), 30);
     }
   }, [open]);
 
-  useEffect(() => setHighlight(0), [query]);
+  const show = () => {
+    setQuery('');
+    setHighlight(0);
+    setOpen(true);
+  };
 
   const choose = (id: string) => {
     onChange(id);
@@ -79,7 +73,7 @@ export function PerfumeSelector({
     }
     if (!open && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
-      setOpen(true);
+      show();
       return;
     }
     if (!open) return;
@@ -98,51 +92,38 @@ export function PerfumeSelector({
 
   return (
     <div ref={rootRef} className="relative" onKeyDown={onKeyDown}>
-      <span
-        className="mb-2 block font-mono text-[10px] uppercase tracking-[0.18em]"
-        style={{ color: accent }}
-      >
+      <span className="mb-1.5 block text-[14px] leading-5 text-ink-2">
         {roleLabel}
       </span>
       <button
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between gap-3 rounded-input border bg-[#FFFFFF] px-4 py-3 text-left outline-none transition-colors focus-visible:shadow-focus"
-        style={{ borderColor: selected ? `${accent}66` : 'var(--line)' }}
+        onClick={() => (open ? setOpen(false) : show())}
+        className="flex h-[52px] w-full items-center justify-between gap-2 rounded-control border border-line bg-card pl-2 pr-3 text-left transition-colors hover:border-[var(--line-strong)]"
       >
         <span className="flex min-w-0 items-center gap-3">
           {selected ? (
             <>
-              <span className="h-10 w-8 shrink-0">
+              <span className="h-10 w-8 shrink-0 overflow-hidden rounded-[6px]">
                 <BottleVisual perfume={selected} variant="thumb" />
               </span>
               <span className="min-w-0">
-                <span className="block truncate font-display text-[18px] leading-tight text-parchment">
+                <span className="block truncate font-display text-[18px] leading-tight text-ink">
                   {selected.name}
                 </span>
-                <span className="block truncate font-sans text-[12px] text-parchment-dim">
+                <span className="block truncate font-sans text-[13px] text-ink-2">
                   {selected.brand}
                 </span>
               </span>
             </>
           ) : (
-            <span className="font-sans text-[14px] text-muted">
-              Choose any scent in the atlas…
+            <span className="truncate pl-1 text-[15px] text-muted">
+              Choose a perfume
             </span>
           )}
         </span>
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          aria-hidden
-          style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}
-        >
-          <path d="M6 9l6 6 6-6" stroke="#6E6456" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Icon name="down" className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       <AnimatePresence>
@@ -152,16 +133,19 @@ export function PerfumeSelector({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.18, ease: ease.enter }}
-            className="absolute z-20 mt-2 w-full overflow-hidden rounded-input border border-[var(--line)] bg-espresso shadow-e2"
+            className="absolute z-20 mt-2 w-full overflow-hidden rounded-control border border-[var(--line)] bg-card shadow-e2"
           >
             <div className="border-b border-[var(--line)] p-2">
               <input
                 ref={inputRef}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Type a name or house…"
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setHighlight(0);
+                }}
+                placeholder="Name or house"
                 aria-label={`Filter ${roleLabel} scents`}
-                className="w-full rounded-[9px] bg-[rgba(176,132,60,0.07)] px-3 py-2 font-sans text-[13px] text-parchment placeholder:text-muted outline-none"
+                className="w-full rounded-control bg-raised px-3 py-2 font-sans text-[13px] text-ink placeholder:text-muted outline-none"
               />
             </div>
             <ul
@@ -170,8 +154,8 @@ export function PerfumeSelector({
               className="scrollbar-thin max-h-[300px] overflow-y-auto p-1.5"
             >
               {options.length === 0 && (
-                <li className="px-3 py-4 text-center font-sans text-[13px] italic text-muted">
-                  Nothing in the atlas matches.
+                <li className="px-3 py-4 text-center font-sans text-[13px] text-muted">
+                  No perfume matches
                 </li>
               )}
               {options.map((p, i) => {
@@ -183,31 +167,31 @@ export function PerfumeSelector({
                       type="button"
                       onClick={() => choose(p.id)}
                       onMouseEnter={() => setHighlight(i)}
-                      className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left outline-none transition-colors"
-                      style={{ background: isHigh ? 'rgba(176,132,60,0.14)' : 'transparent' }}
+                      className="flex w-full items-center gap-3 rounded-control px-3 py-2 text-left outline-none transition-colors"
+                      style={{ background: isHigh ? 'var(--raised)' : 'transparent' }}
                     >
-                      <span className="h-10 w-8 shrink-0">
+                      <span className="h-10 w-8 shrink-0 overflow-hidden rounded-[6px]">
                         <BottleVisual perfume={p} variant="thumb" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-display text-[17px] leading-tight text-parchment">
+                        <span className="block truncate font-display text-[17px] leading-tight text-ink">
                           {p.name}
                         </span>
-                        <span className="block truncate font-sans text-[12px] text-parchment-dim">
+                        <span className="block truncate font-sans text-[13px] text-ink-2">
                           {p.brand}
                         </span>
                       </span>
                       {p.type === 'clone' && <OriginalCloneBadge type="clone" />}
                       {isSelected && (
-                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: accent }} />
+                        <Icon name="check" className="text-accent" />
                       )}
                     </button>
                   </li>
                 );
               })}
               {options.length === MAX_SHOWN && (
-                <li className="px-3 py-2 text-center font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                  keep typing to narrow
+                <li className="px-3 py-2 text-center font-sans text-[13px] text-muted">
+                  Keep typing to see more
                 </li>
               )}
             </ul>
