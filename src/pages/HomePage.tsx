@@ -117,10 +117,10 @@ function PairSection() {
         </div>
         <div>
           <h2 id="pair" className="h-section">
-            {original.name} and {clone.name} are {Math.round(rel.similarity.overall)}% alike
+            {original.name} and {clone.name} share {rel.sharedNoteIds.length} notes
           </h2>
           <p className="mt-3 max-w-[48ch] text-[16px] leading-6 text-ink-2">
-            They share {rel.sharedNoteIds.length} notes. Put any two perfumes side by side to see where they meet and
+            Put any two perfumes side by side to see where they meet and
             where they part. {RELATIONSHIPS.length} scents here are already matched with the original behind them.
           </p>
           <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-1">

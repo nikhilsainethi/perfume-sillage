@@ -24,7 +24,7 @@ export function PerfumeCard({
   perfume: Perfume;
   onOpen: (id: string) => void;
   sizes?: string;
-  /** replaces the "Inspired by" line, for example a match percentage */
+  /** replaces the "Inspired by" line, for example how many notes match */
   meta?: React.ReactNode;
 }) {
   const source = perfume.inspiredByOriginalId ? PERFUME_BY_ID[perfume.inspiredByOriginalId] : undefined;

@@ -12,9 +12,11 @@ import type {
   FragranceNote,
   LayerComparison,
   NotePosition,
+  NotePyramid,
   NoteRef,
   Perfume,
   RadarAxis,
+  SharedNotes,
 } from './types.ts';
 
 // Families that read "warm" vs "fresh" on skin — used for radar axes.
@@ -58,6 +60,26 @@ export function cosineAccords(a: Accord[], b: Accord[]): number {
   }
   if (magA === 0 || magB === 0) return 0;
   return clamp01(dot / (Math.sqrt(magA) * Math.sqrt(magB)));
+}
+
+/** Every note both perfumes list, whichever layer it sits in. */
+export function sharedNotes(a: NotePyramid, b: NotePyramid): SharedNotes {
+  const layersOf = (p: NotePyramid) => {
+    const map = new Map<string, NotePosition[]>();
+    for (const pos of ['top', 'heart', 'base'] as NotePosition[]) {
+      for (const { noteId } of p[pos]) map.set(noteId, [...(map.get(noteId) ?? []), pos]);
+    }
+    return map;
+  };
+  const inB = layersOf(b);
+  const out: SharedNotes = { ids: [], top: [], heart: [], base: [], moved: [] };
+  for (const [id, layers] of layersOf(a)) {
+    const other = inB.get(id);
+    if (!other) continue;
+    out.ids.push(id);
+    out[layers.find((pos) => other.includes(pos)) ?? 'moved'].push(id);
+  }
+  return out;
 }
 
 function familyWeightSum(accords: Accord[], families: AccordFamily[]): number {
@@ -128,9 +150,9 @@ export function deriveDifferences(
     if (adds && drops) {
       out.push(`In the heart, the interpretation leans into ${adds} where the original holds ${drops}.`);
     } else if (adds) {
-      out.push(`The interpretation adds ${adds} to the heart that the original never carries.`);
+      out.push(`The interpretation adds ${adds} to the heart.`);
     } else if (drops) {
-      out.push(`The original's heart of ${drops} goes missing in the interpretation.`);
+      out.push(`Only the original has ${drops} in the heart.`);
     }
   }
 
@@ -141,9 +163,9 @@ export function deriveDifferences(
     if (adds && drops) {
       out.push(`The dry-down diverges: it settles on ${adds} rather than the original's ${drops}.`);
     } else if (adds) {
-      out.push(`A new ${adds} base lengthens the dry-down beyond the original.`);
+      out.push(`The interpretation adds ${adds} to the base.`);
     } else if (drops) {
-      out.push(`It thins out the base, dropping the original's ${drops}.`);
+      out.push(`Only the original has ${drops} in the base.`);
     }
   }
 
@@ -200,7 +222,7 @@ export function compare(
   const accordOverlap = mergeAccords(original.accords, clone.accords);
   const accordSim = cosineAccords(original.accords, clone.accords);
 
-  // heart & base matter most for "smelling the same"
+  // heart & base matter most for "smelling the same". Settles ties, never shown.
   const overall = Math.round(
     (0.45 * byLayer.heart + 0.3 * byLayer.base + 0.15 * byLayer.top + 0.1 * accordSim) *
       100,
@@ -210,9 +232,35 @@ export function compare(
     original,
     clone,
     similarity: { overall, byLayer, accordOverlap: accordSim },
+    shared: sharedNotes(original.pyramid, clone.pyramid),
     layers,
     accordOverlap,
     radar: buildRadar(original, clone),
     keyDifferences: deriveDifferences(layers, original, clone, notes),
   };
+}
+
+/** The perfumes that sit closest by notes: those whose whole lists overlap the
+ *  most, with the layer-weighted score settling ties, then put in order of the
+ *  count people see. */
+export function closestTo(
+  target: Perfume,
+  pool: Perfume[],
+  notes: Record<string, FragranceNote>,
+  limit: number,
+): { perfume: Perfume; shared: number }[] {
+  const noteTotal = ({ pyramid: { top, heart, base } }: Perfume) =>
+    new Set([...top, ...heart, ...base].map((n) => n.noteId)).size;
+  const size = noteTotal(target);
+  return pool
+    .filter((p) => p.id !== target.id)
+    .map((perfume) => {
+      const { similarity, shared } = compare(target, perfume, notes);
+      const count = shared.ids.length;
+      return { perfume, shared: count, overlap: count / (size + noteTotal(perfume) - count || 1), score: similarity.overall };
+    })
+    .sort((a, b) => b.overlap - a.overlap || b.score - a.score)
+    .slice(0, limit)
+    .sort((a, b) => b.shared - a.shared)
+    .map(({ perfume, shared }) => ({ perfume, shared }));
 }

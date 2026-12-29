@@ -10,7 +10,7 @@ import type { Perfume } from '@/domain/types';
 import { toPerfume, allRefs, noteCount } from '@/domain/creation';
 import { characterLine } from '@/domain/creationInsights';
 import { cautionsFor, type Caution, type Spark } from '@/domain/harmony';
-import { compare } from '@/domain/comparison';
+import { closestTo } from '@/domain/comparison';
 import { NOTES, FAMILY_COLOR } from '@/data/notes';
 import { PERFUMES } from '@/data/perfumes';
 import { HARMONY } from '@/data/harmonyModel';
@@ -18,7 +18,7 @@ import { useAtelier } from '@/store/atelierStore';
 
 export interface Neighbor {
   perfume: Perfume;
-  overall: number; // 0..100
+  shared: number; // notes in common
 }
 
 export interface DraftAnalysis {
@@ -60,12 +60,7 @@ export function useDraftPerfume(): DraftAnalysis {
       NOTES,
       FAMILY_COLOR,
     );
-    return PERFUMES.map((p) => ({
-      perfume: p,
-      overall: compare(p, draftPerfume, NOTES).similarity.overall,
-    }))
-      .sort((a, b) => b.overall - a.overall)
-      .slice(0, 4);
+    return closestTo(draftPerfume, PERFUMES, NOTES, 4);
   }, [deferredPyramid]);
 
   return { ...immediate, neighbors };

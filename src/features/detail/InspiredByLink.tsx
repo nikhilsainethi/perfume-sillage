@@ -1,4 +1,5 @@
 import type { Perfume } from '@/domain/types';
+import { notesInCommon } from '@/domain/wording';
 import { useCounterpart } from '@/store/selectors';
 import { BottleVisual } from '@/shared/ui/BottleVisual';
 
@@ -34,7 +35,7 @@ export function InspiredByLink({
             {counterpart.name}
           </span>
           <span className="block truncate text-[14px] leading-5 text-ink-2">
-            {counterpart.brand}, {Math.round(relationship.similarity.overall)}% alike
+            {counterpart.brand}, {notesInCommon(relationship.sharedNoteIds.length)}
           </span>
         </span>
       </button>

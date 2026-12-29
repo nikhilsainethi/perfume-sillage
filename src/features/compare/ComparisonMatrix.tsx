@@ -1,5 +1,6 @@
 import { useDiscovery } from '@/store/discoveryStore';
 import { useComparison } from '@/store/selectors';
+import { notesInCommon } from '@/domain/wording';
 import { PERFUME_BY_ID } from '@/data/perfumes';
 import { RELATIONSHIPS } from '@/data/relationships';
 import { BottleVisual } from '@/shared/ui/BottleVisual';
@@ -8,11 +9,11 @@ import { PerfumeSelector } from './PerfumeSelector';
 import { PairedPyramids } from './PairedPyramids';
 import { ProfileCompare } from './ProfileCompare';
 import { AccordOverlap } from './AccordOverlap';
-import { SimilarityReadout } from './SimilarityReadout';
+import { SharedNotesReadout } from './SharedNotesReadout';
 import { KeyDifferencesList } from './KeyDifferencesList';
 
-// The pairs with the most notes in common, so the first comparison has something to show.
-const SUGGESTED = ['club-de-nuit-intense', 'ma-amber-leather', 'maison-jorginho', 'lattafa-fakhar-black', 'club-de-nuit-iconic', 'maison-olympic']
+// Six pairs whose note lists overlap the most, so the first comparison has something to show.
+const SUGGESTED = ['club-de-nuit-iconic', 'club-de-nuit-intense', 'maison-jorginho', 'lattafa-fakhar-black', 'maison-olympic', 'ma-amber-leather']
   .map((id) => RELATIONSHIPS.find((r) => r.cloneId === id))
   .filter((r) => r !== undefined);
 
@@ -61,10 +62,10 @@ export function ComparisonMatrix() {
               {tile(originalId)}
               {tile(cloneId)}
             </div>
-            <SimilarityReadout score={result.similarity} />
+            <SharedNotesReadout shared={result.shared} />
           </div>
 
-          <h3 className="mt-16 font-display text-[24px] leading-8 text-ink">Notes they share</h3>
+          <h3 className="mt-16 font-display text-[24px] leading-8 text-ink">Note by note</h3>
           <div className="mt-5">
             <PairedPyramids result={result} />
           </div>
@@ -116,13 +117,11 @@ export function ComparisonMatrix() {
                         <BottleVisual perfume={b} sizes="220px" />
                       </span>
                     </span>
-                    <span className="mt-3 flex items-baseline justify-between gap-3">
-                      <span className="truncate text-[15px] text-ink transition-colors group-hover:text-accent">
-                        {a.name} and {b.name}
-                      </span>
-                      <span className="shrink-0 text-[14px] tabular-nums text-ink-2">
-                        {Math.round(r.similarity.overall)}% alike
-                      </span>
+                    <span className="mt-3 block truncate text-[15px] leading-5 text-ink transition-colors group-hover:text-accent">
+                      {a.name} and {b.name}
+                    </span>
+                    <span className="block text-[14px] leading-5 tabular-nums text-ink-2">
+                      {notesInCommon(r.sharedNoteIds.length)}
                     </span>
                   </button>
                 </li>

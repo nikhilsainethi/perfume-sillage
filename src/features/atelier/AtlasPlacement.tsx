@@ -3,10 +3,11 @@ import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import type { Perfume } from '@/domain/types';
 import { compare } from '@/domain/comparison';
+import { notesInCommon } from '@/domain/wording';
 import { NOTES } from '@/data/notes';
 import { PairedPyramids } from '@/features/compare/PairedPyramids';
 import { ProfileCompare } from '@/features/compare/ProfileCompare';
-import { SimilarityReadout } from '@/features/compare/SimilarityReadout';
+import { SharedNotesReadout } from '@/features/compare/SharedNotesReadout';
 import { KeyDifferencesList } from '@/features/compare/KeyDifferencesList';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { ease } from '@/shared/motion/motion';
@@ -48,9 +49,9 @@ function CompareSheet({ real, blend, onClose }: { real: Perfume; blend: Perfume;
               </div>
             ))}
           </div>
-          <SimilarityReadout score={result.similarity} />
+          <SharedNotesReadout shared={result.shared} />
         </div>
-        <h3 className="mt-12 font-display text-[24px] leading-8 text-ink">Notes they share</h3>
+        <h3 className="mt-12 font-display text-[24px] leading-8 text-ink">Note by note</h3>
         <div className="mt-5">
           <PairedPyramids result={result} />
         </div>
@@ -76,13 +77,13 @@ export function AtlasPlacement({ neighbors, creation }: { neighbors: Neighbor[];
       <h2 className="font-display text-[24px] leading-8 text-ink">It lands beside these</h2>
       <p className="mt-1 text-[15px] text-ink-2">Open one to compare it with your blend</p>
       <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
-        {neighbors.map(({ perfume, overall }) => (
+        {neighbors.map(({ perfume, shared }) => (
           <li key={perfume.id} className="min-w-0">
             <PerfumeCard
               perfume={perfume}
               onOpen={setCompareId}
               sizes="180px"
-              meta={<span className="tabular-nums">{overall}% alike</span>}
+              meta={<span className="block tabular-nums first-letter:uppercase">{notesInCommon(shared)}</span>}
             />
           </li>
         ))}

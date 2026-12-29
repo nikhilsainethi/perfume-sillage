@@ -7,7 +7,8 @@ import { NoteConnectionMap } from './NoteConnectionMap';
 
 /** The two pyramids face each other and a line joins every note they share. */
 export function PairedPyramids({ result }: { result: ComparisonResult }) {
-  const { original, clone, layers } = result;
+  const { original, clone } = result;
+  const sharedIds = result.shared.ids;
   const isMobile = useIsMobile();
   const host = useRef<HTMLDivElement>(null);
   const left = useRef(new Map<string, HTMLElement>());
@@ -22,7 +23,6 @@ export function PairedPyramids({ result }: { result: ComparisonResult }) {
     else right.current.delete(id);
   };
 
-  const sharedIds = useMemo(() => [...new Set(layers.flatMap((l) => l.shared.map((n) => n.noteId)))], [layers]);
   const matches = useMemo(
     () => sharedIds.map((id) => ({ noteId: id, color: NOTES[id]?.color ?? 'var(--ink)' })),
     [sharedIds],

@@ -13,7 +13,7 @@ import { NOTES } from '@/data/notes';
 import { IMPORTED_IDS, PERFUMES, PERFUME_BY_ID } from '@/data/perfumes';
 import { PHOTO_CREDITS } from '@/data/photoCredits';
 import { LINES } from '@/data/lines';
-import { compare } from '@/domain/comparison';
+import { closestTo } from '@/domain/comparison';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { ease } from '@/shared/motion/motion';
 import GlareHover from '@/shared/reactbits/GlareHover';
@@ -116,14 +116,7 @@ export function PerfumeDetailPanel({
     }
   };
 
-  const twins = useMemo(
-    () =>
-      PERFUMES.filter((p) => p.id !== perfume.id)
-        .map((p) => ({ p, overall: compare(perfume, p, NOTES).similarity.overall }))
-        .sort((a, b) => b.overall - a.overall)
-        .slice(0, 5),
-    [perfume],
-  );
+  const closest = useMemo(() => closestTo(perfume, PERFUMES, NOTES, 5), [perfume]);
 
   const line = LINES.get(perfume.id);
   const flankers = line?.memberIds.filter((id) => id !== perfume.id && PERFUME_BY_ID[id]) ?? [];
@@ -253,7 +246,7 @@ export function PerfumeDetailPanel({
               </h2>
               <p className="mt-5 max-w-[56ch] text-[17px] leading-7 text-ink-2">{perfume.description}</p>
               <div className="mt-6 flex flex-wrap gap-2">
-                <button type="button" onClick={() => onCompare(perfume.id, twins[0].p.id)} className="btn btn-primary">
+                <button type="button" onClick={() => onCompare(perfume.id, closest[0].perfume.id)} className="btn btn-primary">
                   Compare with its closest match
                 </button>
                 <button type="button" onClick={copyLink} className="btn btn-quiet">
@@ -304,9 +297,9 @@ export function PerfumeDetailPanel({
               </Section>
             )}
 
-            <Section title="Smells closest to">
+            <Section title="Closest by notes">
               <ul className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-5">
-                {twins.map(({ p, overall }) => (
+                {closest.map(({ perfume: p, shared }) => (
                   <li key={p.id} className="min-w-0">
                     <button type="button" onClick={() => onOpen(p.id)} className="group block w-full rounded-control text-left">
                       <span className="block aspect-[4/5] overflow-hidden rounded-control">
@@ -320,10 +313,10 @@ export function PerfumeDetailPanel({
                     <button
                       type="button"
                       onClick={() => onCompare(perfume.id, p.id)}
-                      aria-label={`Compare ${perfume.name} with ${p.name}, ${overall}% alike`}
+                      aria-label={`Compare ${perfume.name} with ${p.name}, ${shared} in common`}
                       className="link text-[13px] leading-5"
                     >
-                      <span className="tabular-nums">{overall}% alike</span>
+                      <span className="tabular-nums">{shared} in common</span>
                     </button>
                   </li>
                 ))}

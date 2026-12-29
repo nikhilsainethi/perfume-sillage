@@ -87,18 +87,25 @@ export interface Perfume {
 
 // ---------- Original <-> Clone graph ----------
 export interface SimilarityScore {
-  overall: number; // 0..100 (shown sparingly, as a soft bar)
+  overall: number; // 0..100, settles ties between close perfumes; people are shown the shared notes instead
   byLayer: { top: number; heart: number; base: number }; // each 0..1
   accordOverlap: number; // 0..1
+}
+
+/** Notes two perfumes both list. Each id counts once, so the four groups add up to `ids`. */
+export interface SharedNotes {
+  ids: string[]; // in the first perfume's order, top to base
+  top: string[]; // in the same layer of both
+  heart: string[];
+  base: string[];
+  moved: string[]; // in both, but in different layers
 }
 
 export interface CloneRelationship {
   id: string;
   originalId: string;
   cloneId: string;
-  similarity: SimilarityScore;
   sharedNoteIds: string[];
-  divergentNoteIds: string[];
   commentary?: string; // editorial: where it's close / where it drifts
 }
 
@@ -134,6 +141,7 @@ export interface ComparisonResult {
   original: Perfume;
   clone: Perfume;
   similarity: SimilarityScore;
+  shared: SharedNotes;
   layers: LayerComparison[]; // [top, heart, base]
   accordOverlap: AccordOverlapEntry[];
   radar: RadarAxis[];
