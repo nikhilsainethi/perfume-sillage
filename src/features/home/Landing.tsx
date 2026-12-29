@@ -30,8 +30,7 @@ const smooth = (v: number) => {
   return t * t * (3 - 2 * t);
 };
 
-const pair = RELATIONSHIP_BY_ORIGINAL['sauvage'];
-const match = PERFUME_BY_ID[pair.cloneId];
+const match = PERFUME_BY_ID[RELATIONSHIP_BY_ORIGINAL['sauvage'].cloneId];
 
 interface Stop {
   id?: string;
@@ -64,7 +63,7 @@ const STOPS: Stop[] = [
     id: 'sauvage',
     note: 'lavender',
     title: 'Find the one that smells like it',
-    text: `${match.name} by ${match.brand} is ${Math.round(pair.similarity.overall)}% alike. ${RELATIONSHIPS.length} scents are matched with the original behind them`,
+    text: `${match.name} by ${match.brand} is inspired by it. ${RELATIONSHIPS.length} scents are matched with the original behind them`,
     to: '/discover',
     action: 'Compare perfumes',
   },

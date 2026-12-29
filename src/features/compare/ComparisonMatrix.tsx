@@ -11,7 +11,8 @@ import { AccordOverlap } from './AccordOverlap';
 import { SimilarityReadout } from './SimilarityReadout';
 import { KeyDifferencesList } from './KeyDifferencesList';
 
-const SUGGESTED = ['club-de-nuit-intense', 'maison-rouge-540', 'ma-amber-leather', 'khamrah', 'club-de-nuit-milestone', 'afnan-9pm']
+// The pairs with the most notes in common, so the first comparison has something to show.
+const SUGGESTED = ['club-de-nuit-intense', 'ma-amber-leather', 'maison-jorginho', 'lattafa-fakhar-black', 'club-de-nuit-iconic', 'maison-olympic']
   .map((id) => RELATIONSHIPS.find((r) => r.cloneId === id))
   .filter((r) => r !== undefined);
 
