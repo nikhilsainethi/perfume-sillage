@@ -9,7 +9,7 @@ export function CreditsPage() {
       <main className="shell pt-10 sm:pt-12">
         <h1 className="h-page">Credits</h1>
         <p className="mt-4 max-w-[62ch] text-[17px] leading-7 text-ink-2">
-          The photographs come from Wikimedia Commons. Each bottle was cut out of its original picture and placed on
+          The photographs come from Wikimedia Commons and Flickr. Each bottle was cut out of its original picture and placed on
           this site’s own backdrop. Pictures under a share-alike licence stay under that licence in this edited form.
         </p>
 
