@@ -16,6 +16,7 @@ import { deriveAccords, deriveContext, derivePerformance } from '../domain/deriv
 import { NOTES, FAMILY_COLOR } from './notes.ts';
 import { RAW, type RawPerfume } from './catalogData.ts';
 import { IMPORTED } from './catalogImported.ts';
+import { corrected } from './importFixes.ts';
 import { PHOTO_IDS } from './photoCredits.ts';
 import { PERFUMER_CREDITS } from './perfumerCredits.ts';
 
@@ -88,7 +89,7 @@ function build(raw: RawPerfume): Perfume {
   };
 }
 
-export const PERFUMES: Perfume[] = [...RAW, ...IMPORTED].map(build);
+export const PERFUMES: Perfume[] = [...RAW, ...corrected(IMPORTED)].map(build);
 
 export const PERFUME_BY_ID: Record<string, Perfume> = Object.fromEntries(
   PERFUMES.map((p) => [p.id, p]),

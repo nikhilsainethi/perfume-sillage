@@ -17,7 +17,8 @@ const root = join(__dirname, '..');
 const { NOTES } = await import(join(root, 'src/data/notes.ts'));
 const { RAW: CURATED } = await import(join(root, 'src/data/catalogData.ts'));
 const { IMPORTED } = await import(join(root, 'src/data/catalogImported.ts'));
-const RAW = [...CURATED, ...IMPORTED];
+const { IMPORT_FIXES, MERGED_INTO, corrected } = await import(join(root, 'src/data/importFixes.ts'));
+const RAW = [...CURATED, ...corrected(IMPORTED)];
 
 const errors = [];
 const warnings = [];
@@ -58,6 +59,22 @@ for (const p of RAW) {
   if (p.type === 'original' && p.inspiredBy) {
     warnings.push(`[${p.id}] original should not have inspiredBy`);
   }
+}
+
+// corrections must point at real entries, and a merged entry at one that is still listed
+const importedIds = new Set(IMPORTED.map((p) => p.id));
+for (const id of [...Object.keys(IMPORT_FIXES), ...Object.keys(MERGED_INTO)])
+  if (!importedIds.has(id)) errors.push('correction references unknown import: ' + id);
+for (const [from, to] of Object.entries(MERGED_INTO))
+  if (!ids.has(to)) errors.push(`[${from}] merged into "${to}", which is not listed`);
+
+// names: nothing cut off the front, and no scent listed twice
+const named = new Map();
+for (const p of RAW) {
+  if (!/^[\p{Lu}\d]/u.test(p.name)) errors.push(`[${p.id}] name looks cut off: "${p.name}"`);
+  const key = `${p.brand}|${p.name}`.toLowerCase();
+  if (named.has(key)) errors.push(`[${p.id}] same house and name as ${named.get(key)}`);
+  named.set(key, p.id);
 }
 
 const originals = RAW.filter((p) => p.type === 'original').length;

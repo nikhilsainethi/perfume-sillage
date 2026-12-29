@@ -4,7 +4,7 @@
 
 A premium discovery, cataloging, and comparison tool for fragrance enthusiasts — an interactive editorial portfolio for *reading the trail a fragrance leaves behind*. Not an e-commerce site: no prices, no carts, just three connected acts — **Discover, Browse, Compare** — driven by one shared filter state.
 
-> Warm-ivory editorial light theme · 378 scents (351 originals + 27 inspired "dupes") across ~50 houses · note-matching engine · cinematic fanning carousel · original↔inspired comparison map · **a WebGL note constellation and a full composition studio**.
+> Warm-ivory editorial light theme · 382 scents (356 originals + 26 inspired "dupes") across 57 houses · note-matching engine · cinematic fanning carousel · original↔inspired comparison map · **a WebGL note constellation and a full composition studio**.
 
 ## The four acts
 

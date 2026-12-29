@@ -998,7 +998,7 @@ export const RAW: RawPerfume[] = [
     desc: 'A green, aquatic fougère likened to Green Irish Tweed, and to Cool Water: lavender and rosemary over sea notes, geranium and sage.',
   },
   {
-    id: 'club-de-nuit-milestone', name: 'Club de Nuit Milestone', brand: 'Armaf', type: 'clone', year: 2021, gender: 'masculine', conc: 'edp',
+    id: 'club-de-nuit-milestone', name: 'Club de Nuit Milestone', brand: 'Armaf', type: 'clone', year: 2019, gender: 'unisex', conc: 'edp',
     inspiredBy: 'millesime-imperial',
     top: ['aquatic', 'red-berries', 'bergamot'], heart: ['sandalwood', 'violet'], base: ['ambroxan', 'musk', 'vetiver'],
     perf: [7, 7, 7], seasons: ['spring', 'summer'],

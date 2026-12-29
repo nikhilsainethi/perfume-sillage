@@ -50,7 +50,7 @@ export function useDraftPerfume(): DraftAnalysis {
     return { perfume, count, line, sparks, cautions };
   }, [pyramid, name, id]);
 
-  // Slow lane: ranking the whole atlas (378 full comparisons) is deferred so
+  // Slow lane: ranking the whole atlas (382 full comparisons) is deferred so
   // dragging an intensity slider never blocks the frame.
   const deferredPyramid = useDeferredValue(pyramid);
   const neighbors = useMemo<Neighbor[]>(() => {

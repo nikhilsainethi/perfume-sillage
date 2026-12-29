@@ -6,6 +6,7 @@ import { useOrderedPerfumes } from '@/store/selectors';
 import { carryBottle } from '@/shared/motion/carryBottle';
 import { useIsMobile } from '@/shared/hooks/useMediaQuery';
 import { FAMILY_COLOR, FAMILY_LABEL, FAMILY_ORDER, NOTES } from '@/data/notes';
+import { MERGED_INTO } from '@/data/importFixes';
 import { PERFUMES, PERFUME_BY_ID } from '@/data/perfumes';
 import { BrowseGrid } from '@/features/carousel/BrowseGrid';
 import { CarouselEmptyState } from '@/features/carousel/CarouselEmptyState';
@@ -176,7 +177,10 @@ export function LibraryPage() {
     </div>
   );
 
-  if (scentId && !activePerfume) return <Navigate to="/library" replace />;
+  if (scentId && !activePerfume) {
+    const kept = MERGED_INTO[scentId]; // a link to an entry that was a repeat
+    return <Navigate to={kept ? `/s/${kept}` : '/library'} replace />;
+  }
 
   return (
     <>
