@@ -206,6 +206,35 @@ async function checkGallerySwipe(page, width) {
   }
 }
 
+async function checkPointerDuringTurn(page) {
+  if (!await page.evaluate(() => 'activeViewTransition' in document)) return;
+  // Hold the pages still halfway through the reveal. The arrow should keep
+  // moving independently even though the outgoing page is a frozen snapshot.
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Discover' }).click();
+  await page.evaluate(async () => {
+    await document.activeViewTransition.ready;
+    for (const effect of document.getAnimations()) {
+      if (effect.animationName === 'recede' || effect.animationName === 'pour-in') {
+        effect.pause();
+        effect.currentTime = 220;
+      }
+    }
+  });
+  await page.mouse.move(480, 135, { steps: 6 });
+  await page.waitForFunction(() => {
+    const root = document.documentElement;
+    const layer = getComputedStyle(root, '::view-transition-group(sillage-arrow)');
+    if (!document.activeViewTransition || layer.transform === 'none') return false;
+    const { e, f } = new DOMMatrix(layer.transform);
+    return Math.abs(e + parseFloat(layer.width) / 2 - 480) < 3 &&
+      Math.abs(f + parseFloat(layer.height) / 2 - 135) < 3 &&
+      getComputedStyle(root).cursor === 'none';
+  });
+  await page.keyboard.press('Shift');
+  await page.waitForFunction(() => !document.querySelector('.sillage-cursor[data-visible]'));
+  await page.evaluate(() => document.activeViewTransition?.skipTransition());
+}
+
 async function review(browser, base, width) {
   const touch = width < 900;
   const page = await browser.newPage({
@@ -305,6 +334,11 @@ async function review(browser, base, width) {
     assert.equal(tilted, !touch, 'pointer tilt');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     assert.equal(await photo.locator('.card-tilt').first().evaluate((el) => getComputedStyle(el).transform), 'none');
+    if (width === 1280) {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.locator('.sillage-cursor').waitFor({ state: 'attached' });
+      await checkPointerDuringTurn(page);
+    }
     console.log('Checked', width, '×', sizes[width]);
   } finally {
     await page.close();

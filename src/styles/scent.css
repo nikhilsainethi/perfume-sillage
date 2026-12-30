@@ -21,9 +21,19 @@
   body:has(.sillage-cursor[data-visible]),
   body:has(.sillage-cursor[data-visible]) * { cursor: none !important; }
   body:has(.sillage-cursor[data-visible]) :is(input, textarea, [contenteditable]) { cursor: text !important; }
+
+  /* The outgoing page is a still image. Give the arrow its own moving
+     layer so the old page cannot leave a second pointer behind. */
+  .sillage-cursor { view-transition-name: sillage-arrow; }
+  ::view-transition-group(sillage-arrow) { animation: none; z-index: 100; pointer-events: none; }
+  ::view-transition-old(sillage-arrow),
+  ::view-transition-new(sillage-arrow) { animation: none; mix-blend-mode: normal; }
+  :root:not(:has(.sillage-cursor[data-visible]))::view-transition-group(sillage-arrow) { display: none; }
+  :root:active-view-transition:has(.sillage-cursor[data-visible]) { cursor: none; }
 }
 @media (forced-colors: active) {
   .sillage-cursor { display: none; }
+  :root:active-view-transition:has(.sillage-cursor[data-visible]) { cursor: auto; }
   body:has(.sillage-cursor[data-visible]),
   body:has(.sillage-cursor[data-visible]) * { cursor: revert !important; }
 }
