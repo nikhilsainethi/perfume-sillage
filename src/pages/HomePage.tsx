@@ -146,7 +146,7 @@ export function HomePage() {
         <Landing />
         <section id="home-collection" tabIndex={-1} aria-labelledby="photographs">
           <div className="shell collection-heading">
-            <h2 id="photographs">{PERFUMES.filter((p) => p.photo).length} bottles, <em>photographed</em></h2>
+            <h2 id="photographs">{PERFUMES.filter((p) => p.photo).length} bottles <em>in focus</em></h2>
             <Link to="/library" onClick={() => useDiscovery.getState().showOnly({})}>
               All {PERFUMES.length} perfumes <Icon name="open" />
             </Link>

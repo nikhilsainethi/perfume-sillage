@@ -7,6 +7,8 @@ import { LibraryPage } from '@/pages/LibraryPage';
 import { NavBar } from '@/shared/ui/NavBar';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { ease } from '@/shared/motion/motion';
+import { MorphFilter } from '@/shared/motion/MorphText';
+import { SmoothCursor } from '@/components/ui/smooth-cursor';
 
 const AtelierPage = lazy(() =>
   import('@/features/atelier/AtelierPage').then((m) => ({ default: m.AtelierPage })),
@@ -96,7 +98,7 @@ function AnimatedRoutes() {
 
 /** The banner page is embedded elsewhere, so it carries no navigation. */
 function Chrome() {
-  return useLocation().pathname === '/banner' ? null : <NavBar />;
+  return useLocation().pathname === '/banner' ? null : <><NavBar /><SmoothCursor /></>;
 }
 
 export default function App() {
@@ -104,6 +106,7 @@ export default function App() {
     <Providers>
       <HashRouter>
         <div className="relative min-h-screen">
+          <MorphFilter />
           <Chrome />
           <ErrorBoundary>
             <AnimatedRoutes />

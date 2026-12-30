@@ -11,19 +11,20 @@ import type { Perfume } from '@/domain/types';
 import { useDiscovery } from '@/store/discoveryStore';
 import { NOTES } from '@/data/notes';
 import { IMPORTED_IDS, PERFUMES, PERFUME_BY_ID } from '@/data/perfumes';
-import { PHOTO_CREDITS } from '@/data/photoCredits';
 import { LINES } from '@/data/lines';
 import { closestTo } from '@/domain/comparison';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { ease } from '@/shared/motion/motion';
 import { SavePerfume } from '@/shared/ui/SavePerfume';
 import { BottleVisual } from '@/shared/ui/BottleVisual';
+import { BottleCaption } from '@/shared/ui/BottleCaption';
 import { SHAPE_MEANING } from '@/shared/ui/bottle';
 import { Icon } from '@/shared/ui/Icon';
 import { OlfactoryPyramid } from './OlfactoryPyramid';
-import { AccordBar } from './AccordBar';
+import { ScentProfile } from './ScentProfile';
 import { PerformanceMeters } from './PerformanceMeters';
 import { InspiredByLink } from './InspiredByLink';
+import { ScentTrail } from './ScentTrail';
 
 const CONCENTRATION: Record<string, string> = {
   extrait: 'Extrait',
@@ -74,7 +75,7 @@ export function PerfumeDetailPanel({
   const navigate = useNavigate();
 
   const at = siblings?.indexOf(perfume.id) ?? -1;
-  const previous = useRef(perfume.id);
+  const profile = useRef<HTMLElement>(null);
   const prevId = at > 0 ? siblings![at - 1] : undefined;
   const nextId = at >= 0 ? siblings![at + 1] : undefined;
 
@@ -82,21 +83,11 @@ export function PerfumeDetailPanel({
     const panel = trapRef.current;
     if (!panel) return;
     panel.scrollTo({ top: 0, behavior: 'instant' });
-    // The first image is already travelling from its card. Only rack
-    // focus when paging inside the open journal. A replaced image drops
-    // its animation immediately, even on a held arrow key.
-    if (!reduce && previous.current !== perfume.id) {
-      panel.querySelector('.sheet-bottle > .bottle')?.animate([
-        { opacity: .25, transform: 'scale(1.09)', filter: 'blur(6px)' },
-        { opacity: 1, transform: 'scale(1)', filter: 'blur(0)' },
-      ], { duration: 450, easing: 'cubic-bezier(.22,1,.36,1)' });
-    }
-    previous.current = perfume.id;
     // A related perfume link disappears when the next entry replaces it.
     if (!panel.contains(document.activeElement) || document.activeElement?.matches(':disabled')) {
       panel.focus({ preventScroll: true });
     }
-  }, [perfume.id, reduce, trapRef]);
+  }, [perfume.id, trapRef]);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -128,7 +119,6 @@ export function PerfumeDetailPanel({
   const line = LINES.get(perfume.id);
   const flankers = line?.memberIds.filter((id) => id !== perfume.id && PERFUME_BY_ID[id]) ?? [];
   const imported = IMPORTED_IDS.has(perfume.id);
-  const credit = perfume.photo ? PHOTO_CREDITS[perfume.id] : undefined;
   const perfumers = perfume.perfumer?.split(/,|&/).map((s) => s.trim()).filter(Boolean) ?? [];
 
   const facts: [string, React.ReactNode][] = [
@@ -203,7 +193,12 @@ export function PerfumeDetailPanel({
         className="journal shadow-e3 scrollbar-thin"
       >
         <div className="journal-folio">
-          <span className="journal-marker">In focus</span>
+          <button className="journal-marker" type="button" aria-label="Jump to scent profile" onClick={() => {
+            profile.current?.focus({ preventScroll: true });
+            profile.current?.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth', block: 'start' });
+          }}>
+            <Icon name="orbit" /><span><span>Scent </span>profile</span>
+          </button>
           {steps}
           <button type="button" onClick={onClose} aria-label="Close" className="round-control journal-close">
             <Icon name="x" />
@@ -212,16 +207,9 @@ export function PerfumeDetailPanel({
         <figure className="journal-figure">
           <div className="sheet-bottle">
             <BottleVisual key={perfume.id} perfume={perfume} sizes="(min-width: 900px) 620px, 100vw" priority />
+            <ScentTrail perfume={perfume} />
           </div>
-          <figcaption>
-            {credit ? (
-              <>
-                Photo by <a href={credit.source} target="_blank" rel="noreferrer" className="link">{credit.author}</a>
-                {' · '}
-                {credit.licenceUrl ? <a href={credit.licenceUrl} target="_blank" rel="noreferrer" className="link">{credit.licence}</a> : credit.licence}
-              </>
-            ) : 'Rendered flacon · Colour shows the leading family'}
-          </figcaption>
+          <figcaption><BottleCaption perfume={perfume} /></figcaption>
         </figure>
         <div className="journal-reading">
           <div className="journal-copy" key={perfume.id}>
@@ -250,14 +238,12 @@ export function PerfumeDetailPanel({
 
             <InspiredByLink perfume={perfume} onOpen={onOpen} onCompare={onCompare} />
 
-            <div className="journal-stats">
-              <Section title="Families">
-                <AccordBar accords={perfume.accords} />
-              </Section>
-              <Section title="On skin" aside={imported ? 'Estimated from its notes' : undefined}>
-                <PerformanceMeters performance={perfume.performance} />
-              </Section>
-            </div>
+            <section ref={profile} tabIndex={-1} aria-label="Scent profile">
+              <ScentProfile perfume={perfume} />
+            </section>
+            <Section title="On skin" aside={imported ? 'Estimated from its notes' : undefined}>
+              <PerformanceMeters performance={perfume.performance} />
+            </Section>
 
             <Section title="Details">
               <dl className="grid grid-cols-[min(34%,132px)_minmax(0,1fr)] text-[15px] leading-6">

@@ -47,7 +47,7 @@ export function PerfumeIndex({ perfumes, onOpen }: { perfumes: Perfume[]; onOpen
                   </span>
                   <span>
                     <span className="index-name">{p.name}</span>
-                    <span className="index-brand">{p.brand}</span>
+                    <span className="index-brand">{p.brand}{!p.photo && ' · Illustrated'}</span>
                   </span>
                 </span>
                 <span className="index-notes">{highlights(p)}</span>

@@ -4,6 +4,7 @@ import { notesInCommon } from '@/domain/wording';
 import { PERFUME_BY_ID } from '@/data/perfumes';
 import { RELATIONSHIPS } from '@/data/relationships';
 import { BottleVisual } from '@/shared/ui/BottleVisual';
+import { BottleCaption } from '@/shared/ui/BottleCaption';
 import { Icon } from '@/shared/ui/Icon';
 import { PerfumeSelector } from './PerfumeSelector';
 import { PairedPyramids } from './PairedPyramids';
@@ -31,9 +32,15 @@ export function ComparisonMatrix() {
     const p = id ? PERFUME_BY_ID[id] : null;
     return (
       p && (
-        <button type="button" onClick={() => openDetail(p.id)} aria-label={`Open ${p.name}`} className="block aspect-[4/5] w-full">
-          <BottleVisual perfume={p} sizes="(min-width: 1024px) 440px, 50vw" />
-        </button>
+        <figure className="min-w-0">
+          <button type="button" onClick={() => openDetail(p.id)} aria-label={`Open ${p.name}`} className="block aspect-[4/5] w-full">
+            <BottleVisual perfume={p} sizes="(min-width: 1024px) 440px, 50vw" />
+          </button>
+          <figcaption className="bg-page px-1 pt-2 text-center text-[13px] leading-5 text-ink-2">
+            <span className="block break-words font-medium text-ink">{p.name}</span>
+            <BottleCaption perfume={p} compact />
+          </figcaption>
+        </figure>
       )
     );
   };
@@ -58,7 +65,7 @@ export function ComparisonMatrix() {
       {result ? (
         <div key={`${result.original.id}-${result.clone.id}`}>
           <div className="mt-6 grid items-center gap-8 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] lg:gap-12">
-            <div className="grid grid-cols-2 overflow-hidden rounded-panel bg-stage">
+            <div className="grid grid-cols-2 overflow-hidden rounded-panel">
               {tile(originalId)}
               {tile(cloneId)}
             </div>

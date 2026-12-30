@@ -47,9 +47,9 @@ function Tag({ children, onRemove, label }: { children: React.ReactNode; onRemov
 function BottleKey() {
   return (
     <div>
-      <h2 className="label">How to read the bottles</h2>
+      <h2 className="label">Illustrated bottles</h2>
       <p className="mt-1 text-[14px] leading-5 text-ink-2">
-        Liquid colour is the leading family. Shape is the concentration.
+        Where a photo is missing, the liquid shows the leading family and the shape shows concentration.
       </p>
       <ul className="mt-3 flex flex-col gap-2">
         {(Object.keys(SHAPE_MEANING) as (keyof typeof SHAPE_MEANING)[]).map((s) => (

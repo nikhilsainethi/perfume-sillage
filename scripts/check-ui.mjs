@@ -22,7 +22,7 @@ async function settle(page) {
   });
   // Wait for the route entrance before checking for a new focus animation.
   await page.waitForTimeout(450);
-  await page.locator('.gallery-bottle[data-position="0"] img').evaluateAll(async (photos) => {
+  await page.locator('.gallery-bottle[data-position="0"] .gallery-print, .sheet-bottle .bottle').evaluateAll(async (photos) => {
     await Promise.all(photos.flatMap((photo) => photo.getAnimations().map((effect) => effect.finished)));
   });
 }
@@ -47,7 +47,7 @@ async function capture(page, name, width) {
         errors.push('featured bottle is not centred');
       }
       const photo = stage.querySelector('[data-position="0"] img');
-      if (!photo?.naturalWidth || getComputedStyle(photo).filter !== 'none') {
+      if (!photo?.naturalWidth || getComputedStyle(photo.parentElement).filter !== 'none') {
         errors.push('featured bottle is still out of focus');
       }
     }
@@ -261,14 +261,34 @@ async function review(browser, base, width) {
     await dialog.waitFor();
     await capture(page, 'journal', width);
     assert.equal(await dialog.locator('h2').innerText(), perfume);
+    const replay = dialog.getByRole('button', { name: 'Replay scent trail' });
+    await press(replay);
+    await dialog.locator('.scent-trail[data-playing]').waitFor();
+    await press(dialog.getByRole('button', { name: 'Jump to scent profile' }));
+    await dialog.locator('.profile-orbit[data-moving]').waitFor();
+    await page.waitForFunction(() => {
+      const header = document.querySelector('.profile-header').getBoundingClientRect();
+      return header.top >= 0 && header.top < 120;
+    });
+    await press(dialog.getByRole('button', { name: 'Pause orbit' }));
+    const key = dialog.locator('.profile-key button');
+    await press(key.nth(1));
+    assert.equal(await key.nth(1).getAttribute('aria-pressed'), 'true');
+    assert.equal(await dialog.locator('.profile-centre .morph-text').textContent(), await key.nth(1).locator('span').nth(1).textContent());
+    await capture(page, 'profile', width);
+    await press(dialog.getByRole('button', { name: 'Play orbit' }));
     const second = await page.locator('.index-name').nth(1).innerText();
     for (const [key, title] of [['ArrowRight', second], ['ArrowLeft', perfume]]) {
       await page.keyboard.press(key);
       await page.waitForFunction((value) => document.querySelector('.journal h2')?.innerText === value, title);
     }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await dialog.locator('.scent-trail, .trail-replay, .profile-header button').first().waitFor({ state: 'detached' });
+    assert.equal(await page.locator('.sillage-cursor').count(), 0);
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached' });
     await page.evaluate(() => document.activeViewTransition?.finished);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.locator('#library-search').fill(perfume);
     await page.locator('.index-name').filter({ hasText: perfume }).first().waitFor();
     await press(page.getByRole('button', { name: 'Clear search' }));

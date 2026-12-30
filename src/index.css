@@ -2,6 +2,7 @@
 @import './styles/type.css';
 @import './styles/collection.css';
 @import './styles/landing.css';
+@import './styles/scent.css';
 
 @tailwind base;
 @tailwind components;

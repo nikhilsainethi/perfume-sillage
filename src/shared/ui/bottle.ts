@@ -1,4 +1,5 @@
 import type { AccordFamily, Perfume } from '@/domain/types';
+import { PRODUCT_IMAGES } from '@/data/productImages';
 
 export type Shape = 'edp' | 'edt' | 'parfum' | 'edc' | 'vial' | 'atelier';
 
@@ -44,7 +45,9 @@ export function flaconSrc(shape: Shape, family: AccordFamily, small = false) {
 /** Large and small image URLs for a scent. */
 export function bottleSrc(p: Perfume) {
   const large = p.photo ?? flaconSrc(shapeOf(p), p.accords[0]?.family ?? 'sweet');
-  return { large, small: large.replace(/\.webp$/, '-s.webp') };
+  const product = !!PRODUCT_IMAGES[p.id];
+  const small = large.replace(/\.webp$/, '-s.webp');
+  return { large, small, product, srcSet: product ? undefined : `${small} 264w, ${large} 880w` };
 }
 
 const fitted = new Map<string, number>();

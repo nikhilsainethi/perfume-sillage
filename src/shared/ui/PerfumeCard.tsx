@@ -56,6 +56,7 @@ export function PerfumeCard({
       <span className="block break-words text-[14px] leading-5 text-ink-2">
         {perfume.brand}
         {perfume.year ? <span className="tabular-nums">, {perfume.year}</span> : null}
+        {!perfume.photo && !perfume.id.startsWith('creation:') && ' · Illustrated'}
       </span>
       {(meta ?? source) && (
         <span className="block break-words text-[13px] leading-5 text-muted">

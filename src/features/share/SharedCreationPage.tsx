@@ -8,8 +8,9 @@ import { useAtelier } from '@/store/atelierStore';
 import { BottleVisual } from '@/shared/ui/BottleVisual';
 import { Footer } from '@/shared/ui/Footer';
 import { OlfactoryPyramid } from '@/features/detail/OlfactoryPyramid';
-import { AccordBar } from '@/features/detail/AccordBar';
+import { ScentProfile } from '@/features/detail/ScentProfile';
 import { PerformanceMeters } from '@/features/detail/PerformanceMeters';
+import { ScentTrail } from '@/features/detail/ScentTrail';
 
 /** A blend opened from a link. The link holds the whole recipe; nothing is stored. */
 export function SharedCreationPage() {
@@ -42,8 +43,9 @@ export function SharedCreationPage() {
   return (
     <>
       <main className="shell grid gap-10 pt-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:pt-10">
-        <div className="aspect-[4/5] self-start overflow-hidden rounded-panel lg:sticky lg:top-24">
+        <div className="relative aspect-[4/5] self-start overflow-hidden rounded-panel lg:sticky lg:top-24">
           <BottleVisual perfume={perfume} sizes="(min-width: 1024px) 540px, 100vw" priority />
+          <ScentTrail perfume={perfume} />
         </div>
         <div className="flex flex-col gap-12">
           <header>
@@ -73,10 +75,8 @@ export function SharedCreationPage() {
             </div>
           </header>
           <OlfactoryPyramid pyramid={decoded.pyramid} />
-          <div className="grid gap-10 sm:grid-cols-2">
-            <AccordBar accords={perfume.accords} />
-            <PerformanceMeters performance={perfume.performance} />
-          </div>
+          <ScentProfile key={code} perfume={perfume} />
+          <PerformanceMeters performance={perfume.performance} />
         </div>
       </main>
       <Footer />

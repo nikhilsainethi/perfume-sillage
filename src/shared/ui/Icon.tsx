@@ -1,14 +1,14 @@
 import {
   ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Bookmark,
   Check, ChevronDown, ChevronLeft, ChevronRight, Link2, Menu, MoveHorizontal, Pause, Play, Plus,
-  Search, SlidersHorizontal, X,
+  Orbit, RotateCcw, Search, SlidersHorizontal, X,
 } from 'lucide-react';
 
 const icons = {
   search: Search, x: X, right: ArrowRight, left: ArrowLeft, open: ArrowUpRight,
   prev: ChevronLeft, next: ChevronRight, down: ChevronDown, menu: Menu, swap: ArrowLeftRight,
   link: Link2, check: Check, plus: Plus, play: Play, pause: Pause, sliders: SlidersHorizontal,
-  bookmark: Bookmark, scroll: ArrowDown, drag: MoveHorizontal,
+  bookmark: Bookmark, scroll: ArrowDown, drag: MoveHorizontal, orbit: Orbit, replay: RotateCcw,
 };
 
 export function Icon({ name, className }: { name: keyof typeof icons; className?: string }) {

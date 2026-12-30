@@ -1,0 +1,206 @@
+/* A word retains the dimensions of its destination while its ink changes. */
+.morph-text, .morph-text > span { display: inline-block; vertical-align: top; }
+.gallery-title .morph-text { width: 100%; }
+.morph-text { position: relative; }
+.morph-old {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  left: 0;
+  right: 0;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.morph-old::before { content: attr(data-text); }
+.landing-family .morph-old { white-space: nowrap; left: auto; }
+
+/* Mirror Magic UI's pointer query. Never suppress the native cursor before
+   the SVG appears, on a touchscreen or when the user needs a text caret. */
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body:has(.sillage-cursor[data-visible]),
+  body:has(.sillage-cursor[data-visible]) * { cursor: none !important; }
+  body:has(.sillage-cursor[data-visible]) :is(input, textarea, [contenteditable]) { cursor: text !important; }
+}
+@media (forced-colors: active) {
+  .sillage-cursor { display: none; }
+  body:has(.sillage-cursor[data-visible]),
+  body:has(.sillage-cursor[data-visible]) * { cursor: revert !important; }
+}
+
+.scent-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.trail-replay {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  background: color-mix(in srgb, var(--page) 80%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bottle:has(> .bottle-stage > [data-focus]),
+  .gallery:not([data-scrubbing]) [data-position='0'] .gallery-print:has(img[data-focus]) {
+    animation: bottle-focus 480ms var(--ease);
+  }
+  @keyframes bottle-focus {
+    from { opacity: .32; filter: blur(6px); scale: 1.04; }
+    to { opacity: 1; filter: none; scale: 1; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scent-trail, .trail-replay { display: none; }
+}
+
+/* The diagram and key have the same controls. Keep the centre steady as
+   the inner and outer rings turn in opposite directions. */
+.scent-profile { container-type: inline-size; }
+.profile-header, .profile-key button, .profile-notes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.profile-header {
+  justify-content: space-between;
+  border-top: 1px solid var(--line-strong);
+  padding-block: 16px;
+}
+.profile-body {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  gap: 4cqw;
+  margin-bottom: 20px;
+}
+.profile-orbit {
+  position: relative;
+  width: min(100%, 310px);
+  justify-self: center;
+  aspect-ratio: 1;
+}
+.profile-ring {
+  --duration: 42s;
+  position: absolute;
+  inset: 9.5%;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  pointer-events: none;
+}
+.profile-ring:nth-of-type(2) {
+  --duration: 32s;
+  inset: 26%;
+}
+.profile-spoke { position: absolute; inset: 0; }
+.profile-ring label {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: -22px;
+  left: calc(50% - 22px);
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.profile-ring label > span {
+  display: grid;
+  place-items: center;
+  width: var(--diameter);
+  height: var(--diameter);
+  background: color-mix(in srgb, var(--tone) 27%, var(--page));
+  color: color-mix(in srgb, var(--tone) 40%, var(--ink));
+  border: 1px solid color-mix(in srgb, var(--tone) 65%, var(--page));
+  border-radius: 50%;
+  transition: background-color 220ms, scale 220ms;
+}
+.profile-ring label[data-selected] > span {
+  background: var(--tone);
+  color: var(--glyph);
+  box-shadow: 0 0 0 3px var(--page), 0 0 0 4px var(--tone);
+}
+.profile-centre {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  text-align: center;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.25;
+}
+.profile-share {
+  color: var(--ink);
+  font: 400 clamp(30px, 6.3cqw, 40px)/1 'Newsreader Variable', Georgia, serif;
+  letter-spacing: -.05em;
+}
+.profile-share small { margin-left: 1px; font-size: .58em; }
+.profile-key button {
+  width: 100%;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.profile-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin-left: 4px;
+  background: var(--tone);
+}
+.profile-key button[aria-pressed=true] { font-weight: 600; }
+.profile-key button[aria-pressed=true] .profile-dot {
+  box-shadow: 0 0 0 2px var(--page), 0 0 0 3px var(--tone);
+}
+.profile-key .tabular-nums { margin-left: auto; font-size: 14px; color: var(--ink-2); }
+.profile-notes {
+  min-height: 48px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  background: var(--raised);
+  padding: 12px 16px;
+  font-size: 15px;
+  line-height: 24px;
+}
+.profile-notes strong { font-weight: 550; }
+@container (max-width: 465px) {
+  .profile-body { grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
+  .profile-orbit { width: min(100%, 256px); }
+  .profile-key { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+  .profile-key button { gap: 8px; font-size: 14px; }
+  .profile-key button .tabular-nums { font-size: 13px; }
+  .profile-notes { flex-direction: column; gap: 0; }
+}
+@media (max-height: 620px) and (max-width: 465px) {
+  .profile-header { padding-block: 8px; }
+  .profile-orbit { max-width: 232px; }
+  .profile-body { gap: 8px; margin-bottom: 8px; }
+  .profile-notes { padding-block: 8px; line-height: 22px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .profile-key button:hover { color: var(--accent); }
+  .profile-ring label:hover > span { scale: 1.1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .profile-notes > span { animation: settle .32s var(--ease); }
+  .profile-ring, .profile-ring label {
+    animation: revolve var(--duration) infinite linear;
+    animation-play-state: paused;
+  }
+  .profile-ring:nth-of-type(2), .profile-ring:first-of-type label { animation-direction: reverse; }
+  .profile-orbit[data-moving]:not(:has(label:active)) :is(.profile-ring, label) {
+    animation-play-state: running;
+  }
+  @media (hover: hover) {
+    .profile-orbit[data-moving]:has(label:hover):not(:has(label:active)) :is(.profile-ring, label) {
+      animation-play-state: paused;
+    }
+  }
+  @keyframes revolve { to { transform: rotate(360deg); } }
+}

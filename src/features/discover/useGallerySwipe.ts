@@ -4,7 +4,7 @@ import { selectionTick } from '@/shared/motion/selectionTick';
 import { horizontalWheel } from '@/shared/motion/horizontalWheel';
 import { snapBottle } from './galleryMotion';
 
-/** Keep one continuous position through the seam between bottle 32 and 1.
+/** Keep one continuous position through the seam between the last bottle and the first.
  * React only swaps photographs when the nearest whole slot changes. */
 export function useGallerySwipe() {
   const gallery = useRef<HTMLElement>(null);

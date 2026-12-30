@@ -228,7 +228,7 @@
   .landing:not([data-still]) .landing-copy h1 em { animation-delay: 80ms; }
   .landing:not([data-still]) .landing-copy[data-exiting] { animation: diffuse 305ms ease-in both; }
   .landing:not([data-still]) :is(.landing-copy p,.landing-actions,.landing-tools) { animation: caption-enter 640ms 180ms var(--opening) both; }
-  .landing:not([data-still]) :is(.landing-primary span,.landing-family span,.landing-progress span) { animation: caption-enter 480ms var(--opening) both; }
+  .landing:not([data-still]) :is(.landing-primary span,.landing-family>span,.landing-progress span) { animation: caption-enter 480ms var(--opening) both; }
   .landing-progress button:before { transition: opacity 350ms ease; }
   .landing[data-paused] * { animation-duration:0s !important; animation-delay:0s !important; }
 }

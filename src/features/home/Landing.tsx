@@ -6,6 +6,7 @@ import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { Icon } from '@/shared/ui/Icon';
 import { usePageTurn } from '@/shared/motion/usePageTurn';
 import { selectionTick } from '@/shared/motion/selectionTick';
+import { MorphText } from '@/shared/motion/MorphText';
 import { horizontalWheel } from '@/shared/motion/horizontalWheel';
 import { editions, prepareAction } from './editions';
 import { FlaconTurn } from './FlaconTurn';
@@ -328,7 +329,7 @@ export function Landing() {
               Scroll to explore <Icon name="scroll" />
             </button>
             <Link to="/library" onClick={browse} className="landing-family">
-              <span key={caption.family}>{family}<Icon name="open" /></span>
+              <span><MorphText still={!playing}>{family}</MorphText><Icon name="open" /></span>
               <span key={caption.notes}>{caption.notes}</span>
             </Link>
             {!still && (

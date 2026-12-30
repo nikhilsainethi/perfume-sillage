@@ -1,8 +1,5 @@
-// Every scent has a bottle picture shot on the same plaster set. Where a
-// traceable photograph of the real bottle exists we show it; everything else is
-// shown in a rendered flacon, and that flacon is information: its
-// shape is the concentration and its liquid is the leading scent family. The
-// name is live text laid over the blank paper label in the render.
+// Product images keep their original aspect ratio. The house photographs and
+// illustrations share a 4:5 set with room for the live label on the illustrations.
 
 import type { AccordFamily, Perfume } from '@/domain/types';
 import { LABEL, bottleSrc, fitName, flaconSrc, shapeOf, type Shape } from './bottle';
@@ -75,15 +72,17 @@ export function BottleVisual({
   priority?: boolean;
   className?: string;
 }) {
-  const { large, small } = bottleSrc(perfume);
+  const { large, small, product, srcSet } = bottleSrc(perfume);
   const thumb = variant === 'thumb';
   return (
-    <span className={`bottle ${className ?? ''}`}>
+    <span className={`bottle ${className ?? ''}`} data-product={product || undefined}>
       <span className="bottle-stage">
         <img
+          key={large}
+          onLoad={thumb ? undefined : (e) => { e.currentTarget.dataset.focus = ''; }}
           src={thumb ? small : large}
-          srcSet={thumb ? undefined : `${small} 264w, ${large} 880w`}
-          sizes={thumb ? undefined : sizes}
+          srcSet={thumb ? undefined : srcSet}
+          sizes={thumb || !srcSet ? undefined : sizes}
           alt={
             perfume.photo
               ? `Bottle of ${perfume.name} by ${perfume.brand}`

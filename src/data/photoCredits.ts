@@ -1,7 +1,4 @@
-// Real bottle photographs at public/bottles/photo/<id>.webp, each checked by eye
-// against the named fragrance. They come from Wikimedia Commons and Flickr; the originals were
-// cut out and set on the archive's plaster stage, so CC BY-SA entries stay under
-// the same licence. A photo without a traceable licence does not belong here.
+import { PRODUCT_IMAGES } from './productImages.ts';
 
 export interface PhotoCredit {
   author: string;
@@ -10,7 +7,8 @@ export interface PhotoCredit {
   source: string;
 }
 
-export const PHOTO_CREDITS: Record<string, PhotoCredit> = {
+// The Wikimedia and Flickr cutouts in bottles/photo retain their individual licences.
+export const STUDIO_CREDITS: Record<string, PhotoCredit> = {
   '1-million': { author: "Jacek Halicki", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:2023_Woda_toaletowa_Paco_Rabanne_1_Million.jpg" },
   'a-men': { author: "Michel Ngilen from Des Moines, United States", licence: "CC BY 2.0", licenceUrl: "https://creativecommons.org/licenses/by/2.0", source: "https://commons.wikimedia.org/wiki/File:Angel_Men_(1413014127).jpg" },
   'acqua-di-gio': { author: "Gonna Fly Now", licence: "CC BY-SA 2.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/2.0", source: "https://commons.wikimedia.org/wiki/File:Acqua_di_Gio.jpg" },
@@ -45,4 +43,15 @@ export const PHOTO_CREDITS: Record<string, PhotoCredit> = {
   'ultra-male': { author: "Amin", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:Jean-Paul_Gaultier_Ultra_Male.jpg" },
 };
 
-export const PHOTO_IDS = new Set(Object.keys(PHOTO_CREDITS));
+// The compilation has one credit. Its publisher does not name the photographers.
+export const DATASET_CREDIT: PhotoCredit = {
+  author: 'Max Skobeev',
+  licence: 'MIT dataset',
+  licenceUrl: `${import.meta.env?.BASE_URL ?? '/'}bottles/catalog/NOTICE.txt`,
+  source: 'https://huggingface.co/datasets/doevent/perfume/tree/9d2db452d8f0d649c4bfb0189a2fcc5282028a3c',
+};
+
+export const PHOTO_CREDITS: Record<string, PhotoCredit> = {
+  ...STUDIO_CREDITS,
+  ...Object.fromEntries(Object.keys(PRODUCT_IMAGES).map((id) => [id, DATASET_CREDIT])),
+};

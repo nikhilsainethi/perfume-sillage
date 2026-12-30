@@ -6,6 +6,7 @@ import { photographed as order } from '@/data/featured';
 import { PERFUME_BY_ID } from '@/data/perfumes';
 import { useDiscovery } from '@/store/discoveryStore';
 import { carryBottle } from '@/shared/motion/carryBottle';
+import { MorphText } from '@/shared/motion/MorphText';
 import { Icon } from '@/shared/ui/Icon';
 import { SavePerfume } from '@/shared/ui/SavePerfume';
 import { TiltBottle } from '@/shared/ui/TiltBottle';
@@ -70,18 +71,19 @@ export function BottleGallery({ home = false }: { home?: boolean }) {
         <div className="gallery-track" ref={track}>
           {[-2, -1, 0, 1, 2].map((offset) => {
             const item = PERFUME_BY_ID[order[wrap(index + offset)]];
-            const { large, small } = bottleSrc(item);
+            const { large, srcSet, product } = bottleSrc(item);
             const hidden = Math.abs(offset) === 2;
             return (
               <button type="button" key={item.id}
-                className="gallery-bottle" data-position={offset}
+                className="gallery-bottle" data-position={offset} data-product={product || undefined}
                 style={{ '--slot': slot + offset } as CSSProperties}
                 aria-hidden={hidden} tabIndex={offset === 0 ? 0 : -1}
                 aria-label={offset ? `Show ${item.name}` : `Open ${item.name} by ${item.brand}`}
                 onClick={(e) => offset ? change(offset, e) : open()}>
                 <span data-bottle={offset ? undefined : item.id} className="block h-full">
                   <TiltBottle className="gallery-print">
-                    {(!home || near) && <img src={large} srcSet={`${small} 264w, ${large} 880w`} sizes="(max-width: 640px) 60vw, 480px"
+                    {(!home || near) && <img src={large} srcSet={srcSet} sizes={srcSet && '(max-width: 640px) 60vw, 480px'}
+                      onLoad={(e) => { e.currentTarget.dataset.focus = ''; }}
                       alt="" draggable={false} width={880} height={1100}
                       loading={hidden ? 'lazy' : 'eager'} fetchPriority={!offset ? 'high' : 'auto'} />}
                   </TiltBottle>
@@ -107,15 +109,17 @@ export function BottleGallery({ home = false }: { home?: boolean }) {
           </button>
         </div>
         <div className="gallery-title" aria-live="polite" aria-atomic="true">
-          <div key={p.id}>
-            <p>{p.brand} · {p.year}</p>
-            <Heading className={p.name.length > 10 ? 'long' : ''}>{p.name}</Heading>
+          <div>
+            <p>{p.brand}{p.year ? ` · ${p.year}` : ''}</p>
+            <Heading className={p.name.length > 22 ? 'extended' : p.name.length > 10 ? 'long' : ''}>
+              <MorphText>{p.name}</MorphText>
+            </Heading>
             <p>{notes.join('  ·  ')}</p>
           </div>
         </div>
         <div className="gallery-actions">
-          <button type="button" className="inline-flex min-h-11 items-center gap-2 font-medium hover:text-accent" onClick={open}>
-            View notes <Icon name="open" />
+          <button type="button" aria-label="View notes" className="inline-flex min-h-11 items-center gap-2 font-medium hover:text-accent" onClick={open}>
+            <span className="notes-label">View notes</span> <Icon name="open" />
           </button>
           <SavePerfume id={p.id} />
         </div>

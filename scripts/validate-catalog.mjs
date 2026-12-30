@@ -10,6 +10,7 @@
 
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
@@ -17,6 +18,8 @@ const root = join(__dirname, '..');
 const { NOTES } = await import(join(root, 'src/data/notes.ts'));
 const { RAW: CURATED } = await import(join(root, 'src/data/catalogData.ts'));
 const { IMPORTED } = await import(join(root, 'src/data/catalogImported.ts'));
+const { PRODUCT_IMAGES, BOTTLE_LINKS } = await import(join(root, 'src/data/productImages.ts'));
+const { STUDIO_CREDITS } = await import(join(root, 'src/data/photoCredits.ts'));
 const { IMPORT_FIXES, MERGED_INTO, corrected } = await import(join(root, 'src/data/importFixes.ts'));
 const RAW = [...CURATED, ...corrected(IMPORTED)];
 
@@ -61,6 +64,36 @@ for (const p of RAW) {
   }
 }
 
+// Keep public images, database references and credits in lockstep. Only the
+// first and fifth quoted columns of the provenance CSV are needed here.
+const bottles = join(root, 'public/bottles');
+const catalog = join(bottles, 'catalog');
+const records = new Map(readFileSync(join(catalog, 'sources.csv'), 'utf8').trim().split(/\r?\n/).slice(1)
+  .map((line) => {
+    const fields = line.slice(1, -1).split('","');
+    return [fields[0], fields[4]];
+  }));
+const files = new Set(readdirSync(catalog).filter((file) => /\.(jpg|png)$/.test(file)));
+for (const [id, file] of Object.entries(PRODUCT_IMAGES)) {
+  if (!ids.has(id) || STUDIO_CREDITS[id]) errors.push(`[${id}] unknown or duplicate bottle`);
+  if (!files.delete(file)) errors.push(`[${id}] missing or reused file ${file}`);
+  if (!/^[0-9]+\.(jpg|png)$/.test(file) || records.get(id) !== file.split('.')[0])
+    errors.push(`[${id}] incorrect image source record`);
+  records.delete(id);
+}
+if (files.size || records.size) errors.push('Unreferenced product artwork or image credits');
+if (!existsSync(join(catalog, 'NOTICE.txt'))) errors.push('Missing dataset notice');
+for (const id of Object.keys(STUDIO_CREDITS)) {
+  if (!ids.has(id)) errors.push(`[${id}] unused photograph credit`);
+  for (const size of ['', '-s']) {
+    if (!existsSync(join(bottles, 'photo', id + size + '.webp'))) errors.push(`[${id}] missing photograph`);
+  }
+}
+for (const [id, link] of Object.entries(BOTTLE_LINKS)) {
+  if (!ids.has(id) || PRODUCT_IMAGES[id] || STUDIO_CREDITS[id] || !link.startsWith('https://'))
+    errors.push(`[${id}] invalid external bottle reference`);
+}
+
 // corrections must point at real entries, and a merged entry at one that is still listed
 const importedIds = new Set(IMPORTED.map((p) => p.id));
 for (const id of [...Object.keys(IMPORT_FIXES), ...Object.keys(MERGED_INTO)])
@@ -91,6 +124,7 @@ for (const cid of Object.keys((await import(join(root, 'src/data/perfumerCredits
 }
 
 console.log(`Catalog: ${RAW.length} scents (${originals} originals, ${clones} dupes)`);
+console.log(`Bottles: ${Object.keys(PRODUCT_IMAGES).length} product images, ${Object.keys(STUDIO_CREDITS).length} individual photos, ${Object.keys(BOTTLE_LINKS).length} external links`);
 console.log(`Notes: ${Object.keys(NOTES).length} defined, ${usedNotes.size} used, ${unusedNotes.length} unused`);
 
 if (warnings.length) {
