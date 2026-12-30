@@ -7,7 +7,7 @@ export function MorphFilter() {
     <svg width="0" height="0" aria-hidden className="absolute pointer-events-none">
       <defs>
         <filter id="sillage-morph" colorInterpolationFilters="sRGB" x="-15%" width="130%" y="-60%" height="220%">
-          <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 12 -4" />
+          <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 8 -1.5" />
         </filter>
       </defs>
     </svg>
@@ -17,16 +17,21 @@ export function MorphFilter() {
 /** The real text changes immediately, including for assistive technology.
  * The old word is paint only and never contributes to layout or selection. */
 export function MorphText({ children, still = false }: { children: string; still?: boolean }) {
-  const previous = useRef(children);
+  const previous = useRef({ text: children, size: '' });
   const oldWord = useRef<HTMLSpanElement>(null);
   const word = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const from = previous.current;
-    previous.current = children;
     const old = oldWord.current, next = word.current;
-    if (!old || !next || still || from === children || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!old || !next) return;
+    previous.current = { text: children, size: getComputedStyle(next).fontSize };
+    if (still || from.text === children || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const wrap = next.parentElement!;
-    old.dataset.text = from;
+    // The incoming title may be a single line in a much larger type size.
+    // Fit the outgoing print between the house and the notes before blending.
+    old.dataset.text = from.text;
+    old.style.fontSize = from.size;
+    old.style.scale = String(Math.min(1, next.offsetHeight / Math.max(1, old.offsetHeight)));
     wrap.style.filter = 'url(#sillage-morph)';
     const frames = [
       { opacity: 1, filter: 'blur(0px)' },
@@ -36,11 +41,15 @@ export function MorphText({ children, still = false }: { children: string; still
     ];
     const out = old.animate(frames, 400);
     const into = next.animate(frames, { duration: 400, direction: 'reverse' });
-    into.onfinish = () => { wrap.style.filter = ''; };
+    const clear = () => {
+      wrap.style.filter = '';
+      delete old.dataset.text;
+    };
+    into.onfinish = clear;
     return () => {
       out.cancel();
       into.cancel();
-      wrap.style.filter = '';
+      clear();
     };
   }, [children, still]);
 

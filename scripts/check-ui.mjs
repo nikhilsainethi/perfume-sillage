@@ -22,7 +22,7 @@ async function settle(page) {
   });
   // Wait for the route entrance before checking for a new focus animation.
   await page.waitForTimeout(450);
-  await page.locator('.gallery-bottle[data-position="0"] .gallery-print, .sheet-bottle .bottle').evaluateAll(async (photos) => {
+  await page.locator('.gallery-bottle[data-position="0"] .gallery-print, .bottle:has(img[data-focus])').evaluateAll(async (photos) => {
     await Promise.all(photos.flatMap((photo) => photo.getAnimations().map((effect) => effect.finished)));
   });
 }
@@ -261,6 +261,9 @@ async function review(browser, base, width) {
     await dialog.waitFor();
     await capture(page, 'journal', width);
     assert.equal(await dialog.locator('h2').innerText(), perfume);
+    const picture = dialog.locator('.sheet-bottle img');
+    const original = dialog.getByRole('link', { name: 'Open full bottle photo', exact: false });
+    assert.equal(await original.getAttribute('href'), await picture.getAttribute('src'));
     const replay = dialog.getByRole('button', { name: 'Replay scent trail' });
     await press(replay);
     await dialog.locator('.scent-trail[data-playing]').waitFor();
@@ -297,6 +300,7 @@ async function review(browser, base, width) {
     await photo.waitFor();
     if (!touch) await photo.hover({ position: { x: 18, y: 12 } });
     await capture(page, 'grid', width);
+    assert.equal(await page.locator('.sillage-cursor[data-visible] svg').count(), touch ? 0 : 1);
     const tilted = await photo.locator('.card-tilt').first().evaluate((el) => getComputedStyle(el).transform !== 'none');
     assert.equal(tilted, !touch, 'pointer tilt');
     await page.emulateMedia({ reducedMotion: 'reduce' });

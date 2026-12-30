@@ -155,13 +155,18 @@
   display: grid;
   grid-template-columns: 1fr minmax(0, 2fr) 1fr;
   align-items: center;
-  padding-block: 32px 40px;
+  padding-block: 16px 24px;
   gap: 16px;
 }
-.gallery-title { grid-column: 2; text-align: center; color: var(--ink-2); font-size: 17px; }
-/* Keep the pager under a stationary finger as longer names wrap. */
-@media (max-width: 960px) {
-  .gallery-title { display: grid; align-items: center; min-height: 148px; }
+/* Keep arrows, captions and the next section steady as long names wrap. */
+.gallery-title {
+  grid-column: 2;
+  display: grid;
+  align-items: center;
+  min-height: clamp(152px, 34px + 9.6vw, 216px);
+  text-align: center;
+  color: var(--ink-2);
+  font-size: 17px;
 }
 .gallery-title :is(h1,h3) {
   font: 400 clamp(52px,5vw,88px)/1.14 'Bodoni Moda Variable', Georgia, serif;
@@ -499,12 +504,18 @@
 }
 .sheet-bottle .bottle-stage { top: 49%; }
 .journal-figure figcaption {
-  margin-top: 14px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-top: 8px;
   text-align: left;
   color: var(--ink-2);
   font-size: 13px;
   line-height: 20px;
 }
+.journal-figure figcaption a, #compare figcaption a { padding-block: 5px; }
 .journal-reading {
   padding: 0 var(--pad) 72px;
   min-width: 0;

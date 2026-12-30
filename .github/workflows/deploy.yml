@@ -13,11 +13,14 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      use_arm:
-        description: Use the GitHub-hosted ARM runner if the default Linux pool is busy
-        required: false
-        type: boolean
-        default: false
+      runner:
+        description: GitHub-hosted runner for the build and deployment
+        type: choice
+        default: ubuntu-latest
+        options:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - macos-15
 
 permissions:
   contents: read
@@ -30,7 +33,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ${{ inputs.use_arm && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,7 +53,7 @@ jobs:
 
   deploy:
     needs: build
-    runs-on: ${{ inputs.use_arm && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

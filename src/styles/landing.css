@@ -233,7 +233,7 @@
   .landing[data-paused] * { animation-duration:0s !important; animation-delay:0s !important; }
 }
 @keyframes line-rise {
-  from { opacity:0; transform:perspective(900px) translateY(.28em) rotateX(-17deg); filter:blur(9px); }
+  from { opacity:0; transform:perspective(16em) translateY(.28em) rotateX(-17deg) scale(.976); filter:blur(9px); }
   to { opacity:1; transform:none; filter:blur(0); }
 }
 @keyframes diffuse {

@@ -47,7 +47,7 @@ src/
 
 - **Catalog** is authored compactly in `src/data/catalogData.ts`; intensities, accords and each bottle's accent are **derived** in the builder (`src/data/perfumes.ts`) — no hand-maintained accord tables to drift.
 - **Integrity** is enforced by `scripts/validate-catalog.mjs` (every note id and dupe link must resolve).
-- **Bottle images** cover 370 of 382 perfumes. The journal and comparison view link to product photos for nine more. Three unconfirmed listings have illustrations only. The illustrated bottles use shape for concentration and colour for the leading family. Blender sources live in `scripts/bottles/`.
+- **Bottle images** cover 370 of 382 perfumes. The journal and comparison captions link to the full-size files so readers can see the original colours and zoom in. Nine illustrated entries link to product pages with photos. Three unconfirmed listings have illustrations only. The illustrated bottles use shape for concentration and colour for the leading family. Blender sources live in `scripts/bottles/`.
 - **Landing** (`src/features/home/`) defines the family copy and dye curves in `editions.ts`, sequences the cap, spray and turn in `atomizer.ts`, `Vapour.tsx` and `FlaconTurn.tsx`, and draws the liquid in `liquid.ts`. It uses `public/editions/`. The former `public/landing/` sequences are retained for reference and are no longer requested.
 - **Product banner** (`src/features/banner/`, shown at `/#/banner` for embedding): one flacon that turns into four perfumes. 144 rendered frames in `public/banner/`, played by a timer or dragged by hand. Videos and stills for sharing are in `assets/banners/sillage-turn/`. To change the perfumes, edit `STOPS` in the component and the shapes and labels in `scripts/bottles/morph.py` and `labels.mjs`, then render again, encode with `banner-frames.mjs` and record with `record-banner.mjs`. When embedding `/#/banner`, give it at least 600px of height.
 - **Tokens** (`src/styles/tokens.css`) come in three layers: raw values, what they are for, and per component. Components never read the first layer.
@@ -62,6 +62,10 @@ npm test
 npm run build        # type-check + production build
 node scripts/validate-catalog.mjs   # validate catalog integrity
 ```
+
+## GitHub Pages
+
+Pushes to `main` build and deploy with GitHub Actions on `ubuntu-latest`. If a runner pool is unavailable, choose **Deploy to GitHub Pages** under Actions and run the workflow on `main` with another standard hosted runner. The same catalog checks, tests, type check and subpath build run on each platform. A new run supersedes an older pending deployment.
 
 ## Rebuilding the four studio bottles
 
