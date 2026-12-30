@@ -280,7 +280,14 @@ async function review(browser, base, width) {
       }
     }
     if (!touch) await page.mouse.move(0, 0);
-    await visit('library');
+    if (width === 375 || width === 1280) {
+      await visit('s/sauvage');
+      const sheet = page.getByRole('dialog', { name: 'Sauvage by Dior' });
+      await sheet.locator('.sheet-bottle img').evaluate((img) => img.decode());
+      assert.equal(await page.locator('.library').count(), 0, 'a shared link loaded the library behind the journal');
+      await press(sheet.getByRole('button', { name: 'Close', exact: true }));
+      await sheet.waitFor({ state: 'detached' });
+    } else await visit('library');
     const first = page.locator('.index-row').first();
     await first.waitFor();
     await capture(page, 'library', width);
@@ -288,6 +295,7 @@ async function review(browser, base, width) {
     await press(first);
     const dialog = page.getByRole('dialog');
     await dialog.waitFor();
+    assert.equal(await first.count(), 1, 'opening from the library lost the current results');
     await capture(page, 'journal', width);
     assert.equal(await dialog.locator('h2').innerText(), perfume);
     const picture = dialog.locator('.sheet-bottle img');

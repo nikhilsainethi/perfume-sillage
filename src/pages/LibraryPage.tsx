@@ -201,6 +201,19 @@ export function LibraryPage() {
     return <Navigate to={kept ? `/s/${kept}` : '/library'} replace />;
   }
 
+  const journal = activePerfume && (
+    <PerfumeDetailPanel
+      perfume={activePerfume}
+      siblings={ids}
+      onClose={closeScent}
+      onOpen={openScent}
+      onCompare={onCompare}
+    />
+  );
+  // A shared link has no list to restore. Wait until the reader closes the
+  // journal before loading the first 40 thumbnails behind it.
+  if (journal && !openedHere) return journal;
+
   return (
     <>
       <main className={`shell library ${index ? 'library-index' : ''}`}>
@@ -317,15 +330,7 @@ export function LibraryPage() {
 
       {/* No AnimatePresence: its exit callback proved unreliable on this portal
           and could leave an invisible overlay blocking the page. */}
-      {activePerfume && (
-        <PerfumeDetailPanel
-          perfume={activePerfume}
-          siblings={ids}
-          onClose={closeScent}
-          onOpen={openScent}
-          onCompare={onCompare}
-        />
-      )}
+      {journal}
     </>
   );
 }
