@@ -1,38 +1,29 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FAMILY_LABEL, FAMILY_ORDER, NOTES, NOTES_LIST } from '@/data/notes';
 import { PERFUMES, PERFUME_BY_ID } from '@/data/perfumes';
-import { PHOTO_CREDITS } from '@/data/photoCredits';
 import { RELATIONSHIPS } from '@/data/relationships';
 import { useDiscovery } from '@/store/discoveryStore';
-import { useIsDesktop } from '@/shared/hooks/useMediaQuery';
-import AccordionGallery from '@/shared/reactbits/AccordionGallery';
-import DepthCarousel from '@/shared/reactbits/DepthCarousel';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
+import { BottleGallery } from '@/features/discover/BottleGallery';
+import { NoteBand } from '@/features/discover/NoteBand';
 import { Blotter } from '@/shared/ui/Blotter';
 import { BottleVisual } from '@/shared/ui/BottleVisual';
-import { bottleSrc, flaconSrc } from '@/shared/ui/bottle';
+import { flaconSrc } from '@/shared/ui/bottle';
 import { Footer } from '@/shared/ui/Footer';
 import { Icon } from '@/shared/ui/Icon';
 import { Landing } from '@/features/home/Landing';
+
+const AccordionGallery = lazy(() => import('@/shared/reactbits/AccordionGallery'));
 
 const LED_BY = Object.fromEntries(
   FAMILY_ORDER.map((f) => [f, PERFUMES.filter((p) => p.accords[0]?.family === f).length]),
 );
 
-const PHOTOGRAPHED = [
-  'chanel-no5', 'shalimar', 'terre-dhermes', 'le-male', 'coco-mademoiselle', 'eros', 'acqua-di-gio', 'the-one',
-  '1-million', 'eau-sauvage', 'calvin-klein-obsession', 'guerlain-vetiver', 'hugo-boss-hugo', 'chanel-allure-homme',
-  'cool-water', 'ultra-male', 'calvin-klein-ck-one', 'knize-ten-toilet-water', 'hugo-boss-boss-alive',
-  'calvin-klein-obsession-for-men', 'paco-rabanne-million-lucky',
-]
-  .filter((id) => PHOTO_CREDITS[id])
-  .map((id) => PERFUME_BY_ID[id])
-  .filter(Boolean);
-
 function Families() {
   const navigate = useNavigate();
   const showOnly = useDiscovery((s) => s.showOnly);
-  const isDesktop = useIsDesktop();
+  const expand = useMediaQuery('(min-width: 1024px) and (hover: hover) and (prefers-reduced-motion: no-preference)');
 
   const open = (i: number) => {
     showOnly({ families: [FAMILY_ORDER[i]] });
@@ -45,30 +36,32 @@ function Families() {
         Start with a family
       </h2>
       <p className="mt-2 max-w-[56ch] text-[16px] leading-6 text-ink-2">
-        Every perfume leans towards one of nine. The colour of the liquid tells you which
+        The colour of each bottle shows its leading scent family.
       </p>
-      {isDesktop ? (
-        <AccordionGallery
-          className="mt-8"
-          ariaLabel="Scent families"
-          items={FAMILY_ORDER.map((f) => ({
-            image: flaconSrc('vial', f),
-            label: FAMILY_LABEL[f],
-            detail: `${LED_BY[f]} perfumes`,
-          }))}
-          labelTop="72.3%"
-          defaultIndex={6}
-          height={440}
-          gap={8}
-          radius={12}
-          expandRatio={0.28}
-          tilt={0}
-          parallax={0}
-          duration={0.5}
-          onOpen={open}
-        />
+      {expand ? (
+        <Suspense fallback={<div className="mt-8 h-[440px] bg-stage" aria-busy="true" />}>
+          <AccordionGallery
+            className="mt-8"
+            ariaLabel="Scent families"
+            items={FAMILY_ORDER.map((f) => ({
+              image: flaconSrc('vial', f),
+              label: FAMILY_LABEL[f],
+              detail: `${LED_BY[f]} perfumes`,
+            }))}
+            labelTop="72.3%"
+            defaultIndex={6}
+            height={440}
+            gap={8}
+            radius={12}
+            expandRatio={0.28}
+            tilt={0}
+            parallax={0}
+            duration={0.5}
+            onOpen={open}
+          />
+        </Suspense>
       ) : (
-        <ul className="mt-6 grid grid-cols-3 gap-2">
+        <ul className="mt-6 grid grid-cols-3 gap-2 lg:grid-cols-9">
           {FAMILY_ORDER.map((f, i) => (
             <li key={f}>
               <button type="button" onClick={() => open(i)} className="block w-full rounded-control text-left">
@@ -123,10 +116,10 @@ function PairSection() {
             Put any two perfumes side by side to see where they meet and
             where they part. {RELATIONSHIPS.length} scents here are already matched with the original behind them.
           </p>
-          <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-1">
+          <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-1 sm:gap-x-6">
             {rel.sharedNoteIds.map((id) => (
-              <li key={id} className="flex h-8 items-center gap-2.5 text-[15px] text-ink">
-                <Blotter noteId={id} />
+              <li key={id} className="flex min-h-8 items-center gap-2 text-[15px] text-ink">
+                <Blotter noteId={id} className="max-sm:!w-7" />
                 {NOTES[id]?.name}
               </li>
             ))}
@@ -134,67 +127,6 @@ function PairSection() {
           <button type="button" onClick={openCompare} className="btn btn-primary mt-6">
             Compare them
           </button>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Photographs() {
-  const navigate = useNavigate();
-  const isDesktop = useIsDesktop();
-  const items = useMemo(() => PHOTOGRAPHED.map((p) => ({ image: bottleSrc(p).large, alt: `${p.name} by ${p.brand}` })), []);
-  const [at, setAt] = useState(0);
-  const p = PHOTOGRAPHED[at];
-
-  return (
-    <section aria-labelledby="photos" className="mt-24 overflow-hidden bg-raised py-20 sm:mt-32 sm:py-24">
-      <div className="shell grid items-center gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
-        <div>
-          <h2 id="photos" className="h-section">
-            {PHOTOGRAPHED.length} bottles, photographed
-          </h2>
-          <p className="mt-3 max-w-[44ch] text-[16px] leading-6 text-ink-2">
-            Real photographs, set on one bench so you can see the bottles next to each other. The other perfumes
-            appear in flacons rendered for this site.
-          </p>
-          <div className="mt-8 border-t border-line pt-5" aria-live="polite">
-            <p className="font-display text-[28px] leading-8 text-ink">{p.name}</p>
-            <p className="mt-0.5 text-[15px] text-ink-2">
-              {p.brand}
-              {p.year ? <span className="tabular-nums">, {p.year}</span> : null}
-            </p>
-            <div className="mt-4 flex items-center gap-4">
-              <Link to={`/s/${p.id}`} className="btn btn-primary">
-                Open
-              </Link>
-              <span className="text-[14px] tabular-nums text-ink-2">
-                {at + 1} of {PHOTOGRAPHED.length}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="h-[380px] sm:h-[600px] sm:pb-14">
-          <DepthCarousel
-            label="Photographed bottles"
-            items={items}
-            cardWidth={isDesktop ? 384 : 268}
-            cardHeight={isDesktop ? 480 : 335}
-            radius={12}
-            tint="#ebe9e2"
-            depth={130}
-            spread={isDesktop ? 196 : 72}
-            tilt={0}
-            visibleCards={isDesktop ? 3 : 2}
-            falloff={0.12}
-            blur={0}
-            duration={450}
-            showIndicators={false}
-            showControls={isDesktop}
-            originX={isDesktop ? 30 : 40}
-            onChange={setAt}
-            onOpen={(i) => navigate(`/s/${PHOTOGRAPHED[i].id}`)}
-          />
         </div>
       </div>
     </section>
@@ -210,19 +142,28 @@ const WAYS = [
 export function HomePage() {
   return (
     <>
-      <main>
+      <main className="home">
         <Landing />
+        <section id="home-collection" tabIndex={-1} aria-labelledby="photographs">
+          <div className="shell collection-heading">
+            <h2 id="photographs">{PERFUMES.filter((p) => p.photo).length} bottles, <em>photographed</em></h2>
+            <Link to="/library" onClick={() => useDiscovery.getState().showOnly({})}>
+              All {PERFUMES.length} perfumes <Icon name="open" />
+            </Link>
+          </div>
+          <BottleGallery home />
+        </section>
+        <NoteBand home />
         <Families />
         <PairSection />
-        <Photographs />
         <section aria-labelledby="ways" className="shell pt-24 sm:pt-32">
           <h2 id="ways" className="h-section">
-            Not sure what to look for
+            More ways to explore
           </h2>
           <ul className="mt-6 border-t border-line">
             {WAYS.map((w) => (
               <li key={w.to} className="border-b border-line">
-                <Link to={w.to} className="group flex items-center gap-5 py-4 sm:gap-8">
+                <Link to={w.to} state={w.to === '/discover' ? { scrollTo: 'discover' } : undefined} className="group flex items-center gap-5 py-4 sm:gap-8">
                   <img src={w.src} alt="" width={72} height={90} loading="lazy" className="rounded-control" />
                   <span className="min-w-0 flex-1 sm:grid sm:grid-cols-2 sm:items-baseline sm:gap-8">
                     <span className="block font-display text-[22px] leading-7 text-ink transition-colors group-hover:text-accent sm:text-[26px]">

@@ -4,7 +4,7 @@
 // returns focus to the element that opened the panel.
 // ============================================================
 
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useEffectEvent, useRef } from 'react';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
@@ -14,8 +14,9 @@ export function useFocusTrap<T extends HTMLElement>(
   onClose: () => void,
 ) {
   const ref = useRef<T>(null);
+  const close = useEffectEvent(onClose);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
     const container = ref.current;
     if (!container) return;
@@ -24,7 +25,7 @@ export function useFocusTrap<T extends HTMLElement>(
 
     const focusables = () =>
       Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-        (el) => el.offsetParent !== null,
+        (el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden',
       );
 
     // Focus the dialog itself, so its name is announced and no control lights up.
@@ -34,7 +35,7 @@ export function useFocusTrap<T extends HTMLElement>(
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        close();
         return;
       }
       if (e.key !== 'Tab') return;
@@ -46,7 +47,7 @@ export function useFocusTrap<T extends HTMLElement>(
       const firstEl = items[0];
       const lastEl = items[items.length - 1];
       const activeEl = document.activeElement;
-      if (e.shiftKey && activeEl === firstEl) {
+      if (e.shiftKey && (activeEl === firstEl || activeEl === container)) {
         e.preventDefault();
         lastEl.focus();
       } else if (!e.shiftKey && activeEl === lastEl) {
@@ -60,7 +61,7 @@ export function useFocusTrap<T extends HTMLElement>(
       container.removeEventListener('keydown', onKeyDown);
       previouslyFocused?.focus?.({ preventScroll: true });
     };
-  }, [active, onClose]);
+  }, [active]);
 
   return ref;
 }

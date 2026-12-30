@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { AccordFamily } from '@/domain/types';
 import { useDiscovery, type BrowseView, type SortMode, type TypeFilter } from '@/store/discoveryStore';
 import { useOrderedPerfumes } from '@/store/selectors';
 import { carryBottle } from '@/shared/motion/carryBottle';
-import { useIsMobile } from '@/shared/hooks/useMediaQuery';
 import { FAMILY_COLOR, FAMILY_LABEL, FAMILY_ORDER, NOTES } from '@/data/notes';
+import { featuredFirst } from '@/data/featured';
 import { MERGED_INTO } from '@/data/importFixes';
 import { PERFUMES, PERFUME_BY_ID } from '@/data/perfumes';
 import { BrowseGrid } from '@/features/carousel/BrowseGrid';
@@ -36,7 +36,7 @@ function Tag({ children, onRemove, label }: { children: React.ReactNode; onRemov
       type="button"
       onClick={onRemove}
       aria-label={`Remove filter ${label}`}
-      className="flex h-8 items-center gap-2 rounded-control border border-line bg-card pl-3 pr-2 text-[14px] text-ink transition-colors hover:bg-raised"
+      className="flex min-h-10 max-w-full items-center gap-2 break-all rounded-control border border-line bg-card pl-3 pr-2 text-[14px] text-ink transition-colors hover:bg-raised"
     >
       {children}
       <Icon name="x" className="!h-4 !w-4 text-muted" />
@@ -64,27 +64,47 @@ function BottleKey() {
 }
 
 export function LibraryPage() {
-  const ordered = useOrderedPerfumes();
+  const s = useDiscovery();
+  const matches = useOrderedPerfumes();
+  const query = s.searchQuery.trim();
+  const filterCount = (query ? 1 : 0) + s.selectedNoteIds.length + s.selectedAccords.length + (s.typeFilter !== 'all' ? 1 : 0);
+  const ordered = !filterCount && !s.linkClones && s.sortMode === 'relevance' ? featuredFirst : matches;
   const navigate = useNavigate();
   const location = useLocation();
 
-  // The address decides which sheet is open. Opening adds a history entry, so
-  // Back closes the sheet; stepping between perfumes replaces it.
+  // Opening adds one history entry. Step immediately and replace just that
+  // entry when paging settles, so holding an arrow cannot flood browser history.
   const { scentId } = useParams<{ scentId: string }>();
-  const activePerfume = scentId ? PERFUME_BY_ID[scentId] : undefined;
+  const [step, setStep] = useState<{ key: string; id: string } | null>(null);
+  const current = step?.key === location.key ? step.id : scentId;
+  const activePerfume = current ? PERFUME_BY_ID[current] : undefined;
   const openedHere = Boolean((location.state as { openedHere?: boolean } | null)?.openedHere);
+  useEffect(() => {
+    if (!current || current === scentId) return;
+    const timer = window.setTimeout(() => {
+      navigate(`/s/${current}`, { replace: true, state: location.state });
+    }, 160);
+    return () => window.clearTimeout(timer);
+  }, [current, scentId, location.state, navigate]);
+
   const openScent = (id: string) => {
-    if (scentId) navigate(`/s/${id}`, { replace: true, state: location.state });
+    if (scentId) setStep({ key: location.key, id });
     else carryBottle(id, true, () => navigate(`/s/${id}`, { state: { openedHere: true } }));
   };
   const closeScent = () => {
-    if (!scentId) return;
-    carryBottle(scentId, false, () => (openedHere ? navigate(-1) : navigate('/library', { replace: true })));
+    if (!current) return;
+    carryBottle(current, false, () => (openedHere ? navigate(-1) : navigate('/library', { replace: true })));
   };
 
-  const isMobile = useIsMobile();
-  const s = useDiscovery();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const revealResults = () => {
+    setFiltersOpen(false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+  const search = (q: string) => {
+    s.setSearch(q);
+    revealResults();
+  };
 
   const ids = useMemo(() => ordered.map((p) => p.id), [ordered]);
 
@@ -96,12 +116,11 @@ export function LibraryPage() {
 
   const clearAll = () => s.showOnly({});
 
-  const view: BrowseView = s.browseView ?? 'grid';
-  const query = s.searchQuery.trim();
-  const filterCount = (query ? 1 : 0) + s.selectedNoteIds.length + s.selectedAccords.length + (s.typeFilter !== 'all' ? 1 : 0);
+  const view = s.browseView;
+  const index = view === 'index';
 
   const filters = (
-    <div className="flex flex-col gap-8">
+    <div className="library-filters flex flex-col gap-8">
       <div>
         <h2 className="label mb-2">Kind</h2>
         <Segmented<TypeFilter>
@@ -127,7 +146,7 @@ export function LibraryPage() {
 
       <div>
         <h2 className="label mb-1">Family</h2>
-        <ul>
+        <ul className="-mx-2">
           {FAMILY_ORDER.map((f) => {
             const on = s.selectedAccords.includes(f);
             return (
@@ -136,7 +155,7 @@ export function LibraryPage() {
                   type="button"
                   aria-pressed={on}
                   onClick={() => s.toggleAccord(f)}
-                  className={`-mx-2 flex h-9 w-[calc(100%+16px)] items-center gap-3 rounded-control px-2 text-[15px] transition-colors ${
+                  className={`flex h-9 w-full items-center gap-3 rounded-control px-2 text-[15px] transition-colors ${
                     on ? 'bg-ink text-white' : 'text-ink hover:bg-raised'
                   }`}
                 >
@@ -167,7 +186,7 @@ export function LibraryPage() {
           />
         )}
         <p className="mt-1 text-[14px] leading-5 text-ink-2">
-          <Link to="/discover" className="link">
+          <Link to="/discover" state={{ scrollTo: 'discover' }} className="link">
             {s.selectedNoteIds.length ? 'Change notes on the wheel' : 'Pick notes on the wheel'}
           </Link>
         </p>
@@ -184,71 +203,69 @@ export function LibraryPage() {
 
   return (
     <>
-      <main className="shell pt-10 sm:pt-12">
-        <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-          <h1 className="h-page">
-            Library
-            <span className="ml-4 align-baseline font-sans text-[16px] tracking-normal text-ink-2">
-              <AnimatedNumber value={ordered.length} /> {ordered.length === 1 ? 'perfume' : 'perfumes'}
-            </span>
-          </h1>
+      <main className={`shell library ${index ? 'library-index' : ''}`}>
+        <header className="library-title">
+          <h1>{index ? 'Perfume index' : 'Library'}</h1>
+          <span aria-live="polite" aria-atomic="true">
+            <AnimatedNumber value={ordered.length} /> {ordered.length === 1 ? 'perfume' : 'perfumes'}
+          </span>
         </header>
 
-        <div className="sticky top-16 z-20 -mx-5 mt-6 flex items-center gap-2 border-b border-line bg-page px-5 py-3 sm:-mx-8 sm:px-8">
-          <div role="search" className="relative min-w-0 flex-1 sm:max-w-[420px]">
-            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+        <div className="library-tools">
+          <div role="search" className="library-search">
+            <Icon name="search" className="text-ink-2" />
             <input
               type="search"
+              id="library-search"
               value={s.searchQuery}
-              onChange={(e) => s.setSearch(e.target.value)}
+              onChange={(e) => search(e.target.value)}
               aria-label="Search by perfume, house, perfumer or note"
-              placeholder={isMobile ? 'Search' : 'Perfume, house, perfumer or note'}
-              className="field !h-10 pl-10 !text-[16px] sm:!text-[15px]"
+              placeholder="Perfume, house or note"
             />
+            {query && <button type="button" aria-label="Clear search" className="btn btn-icon" onClick={() => search('')}>
+              <Icon name="x" />
+            </button>}
           </div>
-          <button
-            type="button"
-            aria-expanded={filtersOpen}
-            onClick={() => setFiltersOpen((o) => !o)}
-            className="btn btn-quiet lg:hidden"
-          >
+          <button type="button" aria-label="Filters" aria-expanded={filtersOpen} aria-controls="library-filters"
+            onClick={() => {
+              setFiltersOpen((o) => !o);
+              window.scrollTo({ top: 0, behavior: 'instant' });
+            }}
+            className={`btn btn-quiet library-filter-toggle ${index ? '' : 'lg:!hidden'}`}>
             <Icon name="sliders" />
-            <span className="hidden sm:inline">Filters</span>
+            <span>Filters</span>
             {filterCount > 0 && <span className="tabular-nums">{filterCount}</span>}
           </button>
-          <div className="ml-auto flex items-center gap-2">
-            <label className="relative">
-              <span className="sr-only">Sort by</span>
-              <select
-                value={s.sortMode}
-                onChange={(e) => s.setSortMode(e.target.value as SortMode)}
-                className="h-10 cursor-pointer appearance-none rounded-control border border-line bg-card pl-3 pr-9 text-[14px] text-ink transition-colors hover:border-[var(--line-strong)]"
-              >
-                {SORTS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-              <Icon name="down" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted" />
-            </label>
-            <Segmented<BrowseView>
-              label="Layout"
-              className="!hidden sm:!inline-grid"
-              value={view}
-              onChange={s.setBrowseView}
-              options={[
-                { value: 'grid', label: 'Grid' },
-                { value: 'fan', label: 'Fan' },
-              ]}
-            />
-          </div>
+          <label className="library-sort relative">
+            <span className="sr-only">Sort by</span>
+            <select value={s.sortMode} onChange={(e) => {
+              s.setSortMode(e.target.value as SortMode);
+              revealResults();
+            }}
+              className="h-11 cursor-pointer appearance-none rounded-control border border-line bg-card pl-3 pr-9 text-[14px] text-ink transition-colors hover:border-[var(--line-strong)]">
+              {SORTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+            <Icon name="down" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted" />
+          </label>
+          <Segmented<BrowseView>
+            label="Layout"
+            className="library-layout"
+            value={view}
+            onChange={(v) => {
+              s.setBrowseView(v);
+              revealResults();
+            }}
+            options={[
+              { value: 'index', label: 'Index' },
+              { value: 'grid', label: 'Grid' },
+              { value: 'fan', label: 'Fan' },
+            ]}
+          />
         </div>
 
-        {filtersOpen && <div className="mt-6 rounded-card border border-line bg-card p-5 lg:hidden">{filters}</div>}
-
-        <div className="mt-8 lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-12">
-          <aside aria-label="Filters" className="hidden lg:block">
+        <div className={index ? '' : 'mt-8 lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-12'}>
+          <aside aria-label="Filters" id="library-filters"
+            className={`${filtersOpen ? 'block' : 'hidden'} ${index ? 'index-filters' : 'lg:block'}`}>
             {filters}
           </aside>
 
@@ -256,7 +273,7 @@ export function LibraryPage() {
             {filterCount > 0 && (
               <div className="mb-6 flex flex-wrap items-center gap-2">
                 {query && (
-                  <Tag label={query} onRemove={() => s.setSearch('')}>
+                  <Tag label={query} onRemove={() => search('')}>
                     {query}
                   </Tag>
                 )}
@@ -288,8 +305,8 @@ export function LibraryPage() {
                 onMatchAny={() => s.setMatchMode('partial')}
                 onClear={clearAll}
               />
-            ) : view === 'grid' ? (
-              <BrowseGrid perfumes={ordered} onOpen={openScent} />
+            ) : view !== 'fan' ? (
+              <BrowseGrid index={index} perfumes={ordered} onOpen={openScent} />
             ) : (
               <FanningCarousel perfumes={ordered} onOpen={openScent} />
             )}

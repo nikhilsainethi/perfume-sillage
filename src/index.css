@@ -1,4 +1,7 @@
 @import './styles/tokens.css';
+@import './styles/type.css';
+@import './styles/collection.css';
+@import './styles/landing.css';
 
 @tailwind base;
 @tailwind components;
@@ -181,6 +184,25 @@
     background: linear-gradient(to left, var(--stain) 14%, transparent 31%), var(--ink);
     color: #fff;
   }
+  /* Allow full note names when the wheel shares the row with results. */
+  @container (max-width: 560px) {
+    .fan-paper {
+      padding-right: 5.6cqw;
+      background: linear-gradient(to left, var(--stain) 10%, transparent 21%), #fff;
+    }
+    .fan-strip:hover .fan-paper {
+      background: linear-gradient(to left, var(--stain) 14%, transparent 23%), #fff;
+    }
+    .fan-strip[data-on] .fan-paper {
+      background: linear-gradient(to left, var(--stain) 10%, transparent 21%), var(--ink);
+    }
+  }
+  /* An outer focus ring crosses the neighbouring strip on a small wheel. */
+  .fan-strip:focus-visible { outline: none !important; }
+  .fan-strip:focus-visible .fan-paper {
+    color: #fff;
+    background-color: var(--accent);
+  }
   .fan-name {
     display: block;
     width: 100%;
@@ -190,130 +212,6 @@
     text-align: left;
     font-size: clamp(11px, 1.95cqw, 13.5px);
     line-height: 1;
-  }
-
-  /* ---- landing ---- */
-  .landing {
-    position: relative;
-    height: 430vh;
-    margin-top: -65px; /* the menu, with its hairline, floats over it */
-    background: var(--room);
-    color: var(--ink);
-  }
-  .landing-stage {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    height: 100lvh;
-    overflow: hidden;
-  }
-  .landing-stage canvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-  /* what is visible before a phone's toolbars slide away */
-  .landing-fold {
-    position: absolute;
-    inset: 0 0 auto;
-    height: 100vh;
-    height: 100svh;
-    container-type: size;
-  }
-  .landing-copy {
-    position: absolute;
-    max-width: 480px;
-  }
-  .landing-copy h1,
-  .landing-copy h2 {
-    font-family: theme('fontFamily.display');
-    font-size: clamp(30px, 3.3cqw, 52px);
-    line-height: 1.04;
-    letter-spacing: -0.025em;
-  }
-  .landing-copy p {
-    max-width: 44ch;
-    margin-top: var(--space-3);
-    font-size: 17px;
-    line-height: 26px;
-  }
-  .landing-copy p + div {
-    margin-top: var(--space-6);
-  }
-  .landing-recipe {
-    position: absolute;
-    /* in line with the menu, unless the bottle stands too close for that */
-    --at: max(32px, min(50cqw - 648px, var(--left) - 312px));
-    left: var(--at);
-    bottom: 40px;
-    width: min(288px, var(--left) - var(--at) - 16px);
-  }
-  .landing-tier {
-    display: grid;
-    grid-template-columns: 40px 48px 1fr;
-    align-items: center;
-    gap: 10px;
-    height: 32px;
-    border-top: 1px solid rgb(29 28 25 / 0.28);
-    font-size: 14px;
-    line-height: 20px;
-    white-space: nowrap;
-  }
-  .landing-cue {
-    position: absolute;
-    right: 32px;
-    bottom: 40px;
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: 14px;
-    line-height: 20px;
-  }
-  .landing[data-mode='side'] .landing-copy {
-    left: var(--side);
-    right: 32px;
-    bottom: 40px;
-  }
-  .landing[data-mode='below'] .landing-copy {
-    top: calc(var(--foot) + 20px);
-    left: 20px;
-    right: 20px;
-    max-width: 600px;
-  }
-  .landing[data-mode='below'] :is(h1, h2) {
-    font-size: clamp(30px, 4.6cqw, 46px);
-  }
-  @media (min-width: 640px) {
-    .landing[data-mode='below'] .landing-copy {
-      left: 32px;
-      right: 32px;
-    }
-  }
-  .landing[data-mode='below'] .landing-copy p {
-    margin-top: var(--space-2);
-    font-size: 16px;
-    line-height: 22px;
-  }
-  .landing[data-mode='below'] .landing-copy p + div {
-    margin-top: var(--space-4);
-  }
-  .landing[data-mode='below'] .landing-cue {
-    display: none;
-  }
-
-  /* the menu has no bar of its own while the landing is behind it */
-  .nav {
-    transition:
-      background-color 0.2s var(--ease),
-      border-color 0.2s var(--ease);
-  }
-  :root[data-over-landing] .nav:not(:has([aria-expanded='true'])) {
-    border-color: transparent;
-    background: transparent;
-  }
-  :root[data-over-landing] .nav:not(:has([aria-expanded='true'])) :is(a, button) {
-    color: var(--ink);
   }
 
   /* ---- product banner ---- */
@@ -585,17 +483,36 @@
   view-transition-name: bottle;
 }
 ::view-transition-group(bottle) {
-  animation-duration: 0.44s;
+  animation-duration: 380ms;
   animation-timing-function: var(--ease);
+  border-radius: 8px;
+  overflow: clip;
 }
 ::view-transition-old(bottle),
 ::view-transition-new(bottle) {
   height: 100%;
   object-fit: cover;
+  mix-blend-mode: normal;
 }
-::view-transition-old(root),
+/* Keep the high-resolution journal image in motion. A small index thumbnail
+   should only be visible while the travelling image is near thumbnail size. */
+::view-transition-old(bottle) { animation: reveal 68ms 312ms ease-in reverse both; }
+::view-transition-new(bottle) { animation: reveal 96ms 284ms ease-out both; }
+:root:has(.journal)::view-transition-old(bottle) { animation: reveal 76ms ease-out reverse both; }
+:root:has(.journal)::view-transition-new(bottle) { animation: reveal 60ms ease-out both; }
+/* Let the page turn under the glass without crossfading two layers of type. */
+::view-transition-image-pair(root) { background: var(--page); }
+::view-transition-old(root) {
+  animation: reveal 100ms ease-out reverse both;
+  mix-blend-mode: normal;
+}
 ::view-transition-new(root) {
-  animation-duration: 0.24s;
+  animation: reveal 180ms 160ms var(--ease) both;
+  mix-blend-mode: normal;
+}
+@keyframes reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @media (max-width: 860px) {
@@ -605,6 +522,7 @@
 }
 
 #discover,
+#note-results,
 #browse,
 #compare,
 #composition {

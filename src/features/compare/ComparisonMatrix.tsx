@@ -39,7 +39,7 @@ export function ComparisonMatrix() {
   };
 
   return (
-    <section id="compare" aria-labelledby="compare-title" className="shell pt-24 sm:pt-32">
+    <section id="compare" aria-labelledby="compare-title" className="shell mt-24 sm:mt-32">
       <h2 id="compare-title" className="h-section">
         Compare two perfumes
       </h2>
@@ -47,9 +47,9 @@ export function ComparisonMatrix() {
         An original and a scent it inspired, a classic and its flanker, or any two you are choosing between
       </p>
 
-      <div className="mt-8 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2 sm:gap-4">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-4">
         <PerfumeSelector role="original" value={originalId} onChange={setOriginal} />
-        <button type="button" onClick={swap} aria-label="Swap the two perfumes" className="btn btn-quiet btn-icon mb-1.5">
+        <button type="button" onClick={swap} aria-label="Swap the two perfumes" className="btn btn-quiet btn-icon row-span-2 self-center !h-11 !w-11 sm:row-span-1 sm:mb-1 sm:self-end">
           <Icon name="swap" />
         </button>
         <PerfumeSelector role="clone" value={cloneId} onChange={setClone} />
@@ -117,7 +117,7 @@ export function ComparisonMatrix() {
                         <BottleVisual perfume={b} sizes="220px" />
                       </span>
                     </span>
-                    <span className="mt-3 block truncate text-[15px] leading-5 text-ink transition-colors group-hover:text-accent">
+                    <span className="mt-3 block break-words text-[15px] leading-5 text-ink transition-colors group-hover:text-accent">
                       {a.name} and {b.name}
                     </span>
                     <span className="block text-[14px] leading-5 tabular-nums text-ink-2">

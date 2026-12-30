@@ -3,7 +3,7 @@
 // through whatever list the reader came from, so a filtered library can be
 // walked bottle by bottle without closing anything.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -16,7 +16,7 @@ import { LINES } from '@/data/lines';
 import { closestTo } from '@/domain/comparison';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { ease } from '@/shared/motion/motion';
-import GlareHover from '@/shared/reactbits/GlareHover';
+import { SavePerfume } from '@/shared/ui/SavePerfume';
 import { BottleVisual } from '@/shared/ui/BottleVisual';
 import { SHAPE_MEANING } from '@/shared/ui/bottle';
 import { Icon } from '@/shared/ui/Icon';
@@ -41,7 +41,7 @@ const list = (items: string[]) => {
 function Section({ title, aside, children }: { title: string; aside?: string; children: React.ReactNode }) {
   return (
     <section>
-      <div className="mb-4 flex items-baseline gap-3">
+      <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h3 className="font-display text-[22px] leading-7 text-ink">{title}</h3>
         {aside && <span className="text-[13px] text-muted">{aside}</span>}
       </div>
@@ -66,30 +66,37 @@ export function PerfumeDetailPanel({
 }) {
   const reduce = useReducedMotion() ?? false;
   const trapRef = useFocusTrap<HTMLDivElement>(true, onClose);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [linkCopied, setLinkCopied] = useState(false);
+  const [immediate] = useState(() => reduce || !!document.activeViewTransition);
+  const [copied, setCopied] = useState<string | null>(null);
+  const linkCopied = copied === perfume.id;
   const showOnly = useDiscovery((s) => s.showOnly);
   const closeDetail = useDiscovery((s) => s.closeDetail);
   const navigate = useNavigate();
 
   const at = siblings?.indexOf(perfume.id) ?? -1;
+  const previous = useRef(perfume.id);
   const prevId = at > 0 ? siblings![at - 1] : undefined;
   const nextId = at >= 0 ? siblings![at + 1] : undefined;
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'ArrowLeft' && prevId) onOpen(prevId);
-      if (e.key === 'ArrowRight' && nextId) onOpen(nextId);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [prevId, nextId, onOpen]);
-
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    trapRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [perfume.id, trapRef]);
+  useLayoutEffect(() => {
+    const panel = trapRef.current;
+    if (!panel) return;
+    panel.scrollTo({ top: 0, behavior: 'instant' });
+    // The first image is already travelling from its card. Only rack
+    // focus when paging inside the open journal. A replaced image drops
+    // its animation immediately, even on a held arrow key.
+    if (!reduce && previous.current !== perfume.id) {
+      panel.querySelector('.sheet-bottle > .bottle')?.animate([
+        { opacity: .25, transform: 'scale(1.09)', filter: 'blur(6px)' },
+        { opacity: 1, transform: 'scale(1)', filter: 'blur(0)' },
+      ], { duration: 450, easing: 'cubic-bezier(.22,1,.36,1)' });
+    }
+    previous.current = perfume.id;
+    // A related perfume link disappears when the next entry replaces it.
+    if (!panel.contains(document.activeElement) || document.activeElement?.matches(':disabled')) {
+      panel.focus({ preventScroll: true });
+    }
+  }, [perfume.id, reduce, trapRef]);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -109,8 +116,8 @@ export function PerfumeDetailPanel({
     const url = `${window.location.origin}${window.location.pathname}#/s/${perfume.id}`;
     try {
       await navigator.clipboard.writeText(url);
-      setLinkCopied(true);
-      window.setTimeout(() => setLinkCopied(false), 2000);
+      setCopied(perfume.id);
+      window.setTimeout(() => setCopied(null), 2000);
     } catch {
       window.prompt('Copy the link to this perfume', url);
     }
@@ -150,28 +157,16 @@ export function PerfumeDetailPanel({
   ];
 
   const steps = siblings && siblings.length > 1 && at >= 0 && (
-    <div className="flex items-center gap-2">
-      <button
-        type="button"
-        onClick={() => prevId && onOpen(prevId)}
-        disabled={!prevId}
-        aria-label="Previous perfume"
-        className="btn btn-quiet btn-icon"
-      >
-        <Icon name="prev" />
+    <div className="journal-pager">
+      <button type="button" onClick={() => prevId && onOpen(prevId)} disabled={!prevId}
+        aria-label="Previous perfume" className="round-control">
+        <Icon name="left" />
       </button>
-      <button
-        type="button"
-        onClick={() => nextId && onOpen(nextId)}
-        disabled={!nextId}
-        aria-label="Next perfume"
-        className="btn btn-quiet btn-icon"
-      >
-        <Icon name="next" />
+      <span className="whitespace-nowrap text-[14px] tabular-nums">{at + 1} / {siblings.length}</span>
+      <button type="button" onClick={() => nextId && onOpen(nextId)} disabled={!nextId}
+        aria-label="Next perfume" className="round-control">
+        <Icon name="right" />
       </button>
-      <span className="ml-1 whitespace-nowrap text-[13px] tabular-nums text-ink-2">
-        {at + 1} of {siblings.length}
-      </span>
     </div>
   );
 
@@ -179,10 +174,10 @@ export function PerfumeDetailPanel({
     <div className="fixed inset-0 z-50">
       <motion.button
         type="button"
-        aria-label="Close"
+        aria-hidden
         tabIndex={-1}
         onClick={onClose}
-        initial={{ opacity: 0 }}
+        initial={immediate ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.2 }}
         className="absolute inset-0 cursor-default bg-[rgba(29,28,25,0.42)]"
@@ -194,75 +189,68 @@ export function PerfumeDetailPanel({
         aria-modal="true"
         tabIndex={-1}
         aria-label={`${perfume.name} by ${perfume.brand}`}
-        initial={reduce ? { opacity: 0 } : { opacity: 0, x: 24 }}
+        onKeyDown={(e) => {
+          if (e.altKey || e.ctrlKey || e.metaKey) return;
+          const id = e.key === 'ArrowLeft' ? prevId : e.key === 'ArrowRight' ? nextId : undefined;
+          if (id) {
+            e.preventDefault();
+            onOpen(id);
+          }
+        }}
+        initial={immediate ? false : { opacity: 0, x: 24 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.36, ease: ease.enter }}
-        className="absolute inset-y-0 right-0 w-full overflow-y-auto bg-page shadow-e3 lg:grid lg:w-[min(1240px,94vw)] lg:grid-cols-[minmax(0,46fr)_minmax(0,54fr)] lg:overflow-hidden"
+        className="journal shadow-e3 scrollbar-thin"
       >
-        {/* the bottle */}
-        <div className="sheet-bottle relative aspect-[4/5] max-h-[68vh] w-full lg:aspect-auto lg:h-full lg:max-h-none">
-          <GlareHover
-            width="100%"
-            height="100%"
-            borderRadius="0px"
-            variant="sheen"
-            glareOpacity={0.55}
-            glareSize={36}
-            glareAngle={-60}
-            softness={0.9}
-            rimGlint={false}
-            transitionDuration={1100}
-          >
-            <BottleVisual key={perfume.id} perfume={perfume} sizes="(min-width: 1024px) 760px, 100vw" priority />
-          </GlareHover>
-          <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-4 sm:inset-x-6 sm:bottom-6">
-            {steps || <span />}
-            <span className="max-w-[20ch] text-right text-[13px] leading-[18px] text-ink-2">
-              {credit ? (
-                <>
-                  Photo{' '}
-                  <a href={credit.source} target="_blank" rel="noreferrer" className="link">
-                    {credit.author}
-                  </a>
-                  , {credit.licence}
-                </>
-              ) : (
-                'Rendered flacon, not the maker’s bottle'
-              )}
-            </span>
-          </div>
+        <div className="journal-folio">
+          <span className="journal-marker">In focus</span>
+          {steps}
+          <button type="button" onClick={onClose} aria-label="Close" className="round-control journal-close">
+            <Icon name="x" />
+          </button>
         </div>
-
-        {/* everything known about it */}
-        <div ref={scrollRef} className="scrollbar-thin min-w-0 lg:h-full lg:overflow-y-auto">
-          <div className="flex flex-col gap-10 px-5 pb-16 pt-8 sm:px-8 lg:px-12 lg:pb-20 lg:pt-16">
-            <header>
-              <p className="text-[15px] text-ink-2">
+        <figure className="journal-figure">
+          <div className="sheet-bottle">
+            <BottleVisual key={perfume.id} perfume={perfume} sizes="(min-width: 900px) 620px, 100vw" priority />
+          </div>
+          <figcaption>
+            {credit ? (
+              <>
+                Photo by <a href={credit.source} target="_blank" rel="noreferrer" className="link">{credit.author}</a>
+                {' · '}
+                {credit.licenceUrl ? <a href={credit.licenceUrl} target="_blank" rel="noreferrer" className="link">{credit.licence}</a> : credit.licence}
+              </>
+            ) : 'Rendered flacon · Colour shows the leading family'}
+          </figcaption>
+        </figure>
+        <div className="journal-reading">
+          <div className="journal-copy" key={perfume.id}>
+            <header aria-live="polite">
+              <p className="text-[16px] text-ink-2">
                 {perfume.brand}
-                {perfume.year ? <span className="tabular-nums">, {perfume.year}</span> : null}
+                {perfume.year ? <span className="tabular-nums"> · {perfume.year}</span> : null}
               </p>
-              <h2 className="mt-1 text-balance pr-12 font-display text-[40px] leading-[1.04] tracking-[-0.02em] text-ink sm:text-[56px]">
-                {perfume.name}
-              </h2>
-              <p className="mt-5 max-w-[56ch] text-[17px] leading-7 text-ink-2">{perfume.description}</p>
-              <div className="mt-6 flex flex-wrap gap-2">
-                <button type="button" onClick={() => onCompare(perfume.id, closest[0].perfume.id)} className="btn btn-primary">
-                  Compare with its closest match
-                </button>
-                <button type="button" onClick={copyLink} className="btn btn-quiet">
-                  <Icon name={linkCopied ? 'check' : 'link'} />
-                  {linkCopied ? 'Link copied' : 'Copy link'}
-                </button>
-              </div>
+              <h2 className={perfume.name.length > 12 ? 'long' : ''}>{perfume.name}</h2>
+              <p className="max-w-[48ch] text-[17px] leading-7 text-ink-2">{perfume.description}</p>
             </header>
 
             <Section title="Notes" aside="A longer stain means a stronger note">
-              <OlfactoryPyramid pyramid={perfume.pyramid} />
+              <OlfactoryPyramid pyramid={perfume.pyramid} layout="journal" />
             </Section>
+            <div className="journal-actions">
+              <button type="button" onClick={() => onCompare(perfume.id, closest[0].perfume.id)} className="btn btn-primary">
+                Compare closest match <Icon name="open" />
+              </button>
+              <button type="button" onClick={copyLink} className="btn btn-quiet">
+                <Icon name={linkCopied ? 'check' : 'link'} />
+                {linkCopied ? 'Link copied' : 'Copy link'}
+              </button>
+              <SavePerfume id={perfume.id} />
+            </div>
 
             <InspiredByLink perfume={perfume} onOpen={onOpen} onCompare={onCompare} />
 
-            <div className="grid grid-cols-1 gap-10 sm:grid-cols-2">
+            <div className="journal-stats">
               <Section title="Families">
                 <AccordBar accords={perfume.accords} />
               </Section>
@@ -272,11 +260,11 @@ export function PerfumeDetailPanel({
             </div>
 
             <Section title="Details">
-              <dl className="grid grid-cols-[132px_1fr] text-[15px] leading-6">
+              <dl className="grid grid-cols-[min(34%,132px)_minmax(0,1fr)] text-[15px] leading-6">
                 {facts.map(([k, v]) => (
                   <div key={k} className="col-span-2 grid grid-cols-subgrid border-t border-line py-2">
                     <dt className="text-ink-2">{k}</dt>
-                    <dd className="text-ink">{v}</dd>
+                    <dd className="break-words text-ink">{v}</dd>
                   </div>
                 ))}
               </dl>
@@ -287,7 +275,7 @@ export function PerfumeDetailPanel({
                 <ul className="flex flex-wrap gap-2">
                   {flankers.map((id) => (
                     <li key={id}>
-                      <button type="button" onClick={() => onOpen(id)} className="btn btn-quiet">
+                      <button type="button" onClick={() => onOpen(id)} className="btn btn-quiet !h-auto min-h-11 !whitespace-normal break-words !py-2">
                         {PERFUME_BY_ID[id].name}
                         <span className="tabular-nums text-muted">{PERFUME_BY_ID[id].year}</span>
                       </button>
@@ -298,25 +286,25 @@ export function PerfumeDetailPanel({
             )}
 
             <Section title="Closest by notes">
-              <ul className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-5">
+              <ul className="journal-related">
                 {closest.map(({ perfume: p, shared }) => (
                   <li key={p.id} className="min-w-0">
                     <button type="button" onClick={() => onOpen(p.id)} className="group block w-full rounded-control text-left">
                       <span className="block aspect-[4/5] overflow-hidden rounded-control">
                         <BottleVisual perfume={p} sizes="150px" />
                       </span>
-                      <span className="mt-2 block truncate font-display text-[16px] leading-5 text-ink transition-colors group-hover:text-accent">
+                      <span className="mt-2 block break-words font-display text-[16px] leading-5 text-ink transition-colors group-hover:text-accent">
                         {p.name}
                       </span>
-                      <span className="block truncate text-[13px] leading-5 text-ink-2">{p.brand}</span>
+                      <span className="block break-words text-[13px] leading-5 text-ink-2">{p.brand}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => onCompare(perfume.id, p.id)}
-                      aria-label={`Compare ${perfume.name} with ${p.name}, ${shared} in common`}
+                      aria-label={`Compare ${perfume.name} with ${p.name}, ${shared} shared notes`}
                       className="link text-[13px] leading-5"
                     >
-                      <span className="tabular-nums">{shared} in common</span>
+                      <span className="tabular-nums">{shared} shared {shared === 1 ? 'note' : 'notes'}</span>
                     </button>
                   </li>
                 ))}
@@ -329,14 +317,6 @@ export function PerfumeDetailPanel({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="btn btn-quiet btn-icon fixed right-4 top-4 z-10 lg:absolute lg:right-6 lg:top-6"
-        >
-          <Icon name="x" />
-        </button>
       </motion.div>
     </div>,
     document.body,

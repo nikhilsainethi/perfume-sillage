@@ -9,6 +9,18 @@
       content="Look up the notes in 382 perfumes, compare any two, and blend your own."
     />
     <meta name="theme-color" content="#F6F5F1" />
+    <script>
+      // The first frame is three glass parts. Start them alongside the app,
+      // only on a visit to the animated opening.
+      if ((!location.hash || location.hash === '#/') && !navigator.connection?.saveData &&
+          !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const link = document.createElement('link')
+        link.rel = 'preload'
+        link.as = 'image'
+        link.href = '%BASE_URL%editions/amber-spray.webp'
+        document.head.append(link)
+      }
+    </script>
 
     <!-- social cards (absolute URLs required by crawlers; this deployment) -->
     <meta property="og:type" content="website" />
@@ -32,13 +44,6 @@
       name="twitter:image"
       content="https://nikhilsainethi.github.io/perfume-sillage/og.jpg"
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap"
-      rel="stylesheet"
-    />
-
     <title>Sillage, a reference shelf of perfume</title>
   </head>
   <body>

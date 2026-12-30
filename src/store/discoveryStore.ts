@@ -19,7 +19,7 @@ import { RELATIONSHIPS } from '@/data/relationships';
 export type TypeFilter = 'all' | 'original' | 'clone';
 export type MatchMode = 'exact' | 'partial';
 export type SortMode = 'relevance' | 'year' | 'name' | 'house';
-export type BrowseView = 'fan' | 'grid';
+export type BrowseView = 'index' | 'fan' | 'grid';
 
 export interface DiscoveryStore {
   // --- data (loaded once) ---
@@ -35,8 +35,7 @@ export interface DiscoveryStore {
   matchMode: MatchMode;
   linkClones: boolean;
   sortMode: SortMode;
-  /** null = the default, grid */
-  browseView: BrowseView | null;
+  browseView: BrowseView;
 
   // --- view ---
   activeIndex: number;
@@ -84,7 +83,7 @@ export const useDiscovery = create<DiscoveryStore>((set) => ({
   matchMode: 'partial',
   linkClones: false,
   sortMode: 'relevance',
-  browseView: null,
+  browseView: 'index',
 
   activeIndex: 0,
   hoveredPerfumeId: null,

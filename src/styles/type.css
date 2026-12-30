@@ -1,0 +1,9 @@
+/* Only the faces a route actually paints are requested. Keep the same label
+   face on rendered bottles regardless of the surrounding page. */
+@import '@fontsource-variable/newsreader/standard.css';
+@import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/bodoni-moda/standard.css';
+@import '@fontsource-variable/jost';
+@import '@fontsource-variable/outfit';
+@import '@fontsource-variable/work-sans';
+@import '@fontsource-variable/newsreader/standard-italic.css';

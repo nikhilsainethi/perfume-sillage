@@ -5,6 +5,7 @@ import type { Perfume } from '@/domain/types';
 import { NOTES } from '@/data/notes';
 import { PERFUME_BY_ID } from '@/data/perfumes';
 import { BottleVisual } from './BottleVisual';
+import { TiltBottle } from './TiltBottle';
 import { Blotter } from './Blotter';
 
 function leadingNotes(p: Perfume) {
@@ -31,30 +32,33 @@ export function PerfumeCard({
   return (
     <button
       type="button"
+      aria-label={`Open ${perfume.name} by ${perfume.brand}`}
       onClick={() => onOpen(perfume.id)}
       className="group block w-full min-w-0 rounded-card text-left"
     >
-      <span data-bottle={perfume.id} className="relative block aspect-[4/5] overflow-hidden rounded-card">
-        <BottleVisual perfume={perfume} sizes={sizes} />
+      <span data-bottle={perfume.id} className="relative block aspect-[4/5] [container-type:inline-size]">
+        <TiltBottle className="overflow-hidden rounded-card">
+          <BottleVisual perfume={perfume} sizes={sizes} />
+        </TiltBottle>
         <span
           aria-hidden
-          className="absolute inset-x-2 bottom-2 hidden translate-y-1.5 flex-col gap-1.5 rounded-control bg-card p-3 text-[13px] leading-4 text-ink opacity-0 shadow-e1 transition-[opacity,transform] duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 sm:flex"
+          className="card-notes pointer-events-none absolute inset-x-2 bottom-2 hidden translate-y-1.5 flex-col gap-1.5 rounded-control bg-card p-3 text-[13px] leading-4 text-ink opacity-0 shadow-e1 transition-[opacity,transform] duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 sm:flex"
         >
           {leadingNotes(perfume).map((n) => (
             <span key={n.noteId} className="flex items-center gap-2">
-              <Blotter noteId={n.noteId} strength={n.intensity} className="!w-8" />
-              <span className="truncate">{NOTES[n.noteId]?.name ?? n.noteId}</span>
+              <Blotter noteId={n.noteId} strength={n.intensity} />
+              <span className="min-w-0 break-words">{NOTES[n.noteId]?.name ?? n.noteId}</span>
             </span>
           ))}
         </span>
       </span>
-      <span className="mt-3 block truncate font-display text-[19px] leading-6 text-ink">{perfume.name}</span>
-      <span className="block truncate text-[14px] leading-5 text-ink-2">
+      <span className="mt-3 block break-words font-display text-[19px] leading-6 text-ink">{perfume.name}</span>
+      <span className="block break-words text-[14px] leading-5 text-ink-2">
         {perfume.brand}
         {perfume.year ? <span className="tabular-nums">, {perfume.year}</span> : null}
       </span>
       {(meta ?? source) && (
-        <span className="block truncate text-[13px] leading-5 text-muted">
+        <span className="block break-words text-[13px] leading-5 text-muted">
           {meta ?? `Inspired by ${source?.name}`}
         </span>
       )}

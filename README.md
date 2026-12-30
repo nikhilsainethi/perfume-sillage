@@ -2,20 +2,33 @@
 
 **Live: [nikhilsainethi.github.io/perfume-sillage](https://nikhilsainethi.github.io/perfume-sillage/)**
 
-A premium discovery, cataloging, and comparison tool for fragrance enthusiasts — an interactive editorial portfolio for *reading the trail a fragrance leaves behind*. Not an e-commerce site: no prices, no carts, just three connected acts — **Discover, Browse, Compare** — driven by one shared filter state.
+Sillage is a perfume reference library. Explore 382 fragrances, compare their published notes, or build a blend from the 108 notes in the collection.
 
-> Warm-ivory editorial light theme · 382 scents (356 originals + 26 inspired "dupes") across 57 houses · note-matching engine · cinematic fanning carousel · original↔inspired comparison map · **a WebGL note constellation and a full composition studio**.
+## Exploring the collection
 
-## The four acts
-
-1. **Discover — the Notes Engine.** Compose a scent profile from an orbitable **3D note constellation** (WebGL, capability-gated) or the radial 2D fragrance wheel. Results rank live by olfactory relevance — a note in the *heart* counts for more than one that merely flickers on *top*.
-2. **Browse — the Fanning Carousel.** Matching perfumes arrange into a 3D fan of bottles. Click a side card to glide it to centre, drag/swipe, trackpad-scroll, or use the arrows; click the active card to open its full profile.
-3. **Compare — the Olfactory Matrix.** Pair **any two scents** — an original with its interpretation, a flanker with its parent, or two rivals. Matching notes are physically connected with drawn bézier lines across two pyramids, the two performance profiles sit side by side, and a count of the notes they share, layer by layer, tells you *where the interpretation lands and where it drifts*.
-4. **The Atelier — compose your own** (`/#/atelier`). Pull notes from the constellation into a living top/heart/base pyramid with per-note intensity. The atlas reads your blend live: an editorial character line, accord profile, projected performance, seasons, **harmony guidance learned from the catalog itself** (pair affinities + balance cautions), and *your place in the atlas* — nearest real scents with a full one-click comparison. Bottle creations to **My Shelf** (`/#/shelf`, persisted locally, export/import) and **share them as links** (`/#/c/<code>` — the URL is the database, no backend).
+- **Home** (`/#/`) opens with four original Sillage bottles. Scroll, swipe over a bottle, use a two-finger horizontal trackpad gesture or use the arrows to change families. Tap a bottle to see matching perfumes. The four main actions lead to Finder, the note explorer, a comparison and the Atelier.
+- **Gallery** shows the 32 photographed bottles on Home and at the top of **Discover** (`/#/discover`). Swipe or drag the image or its title, scroll horizontally on a trackpad or use Shift with a mouse wheel. Flick to advance or drag through several bottles. Tap the centre bottle to open its journal. The arrows and keyboard controls remain available. Pick a note below to jump to matches, then refine the search with the wheel, list or 3D view on supported devices.
+- **Library** (`/#/library`) opens the sortable index. Hover or focus a row for a larger preview on a wide screen. Search by perfume, house, perfumer or note. Grid and Fan are alternate views of the same results.
+- **Journal** (`/#/s/shalimar`) shows a perfume’s story, top, heart and base notes, performance, related scents and photograph credits. Left and right arrows step through the current selection. Escape closes it. Save a perfume with its bookmark or copy a direct link.
+- **Compare** pairs any two perfumes. The count measures shared notes on their published lists. Some notes also move between layers.
+- **Atelier** (`/#/atelier`) lets you blend notes, adjust their intensity and share the result as a link. **My shelf** (`/#/shelf`) stores saved perfumes and editable blends locally in this browser. Import and export apply to blends.
 
 ## Stack
 
-React 18 · TypeScript · Vite · Tailwind CSS v3 · Framer Motion · Zustand · Three.js (react-three-fiber, lazy-loaded & capability-gated) · react-router · lz-string · Vitest
+React 19 · TypeScript · Vite · Tailwind CSS v3 · Framer Motion · Zustand · React Router · Three.js · Vanta.js · Lucide · Vitest · Playwright
+
+## Display and motion
+
+The Gallery pairs Bodoni Moda with Jost, the Journal pairs Newsreader with Instrument Sans, and the Index pairs Outfit with Work Sans. Fontsource serves the variable fonts locally. The existing plaster, ink and cobalt palette lives in `src/styles/tokens.css`.
+
+- Home combines a ray-traced bottle with interactive lighting. The cap lifts, the atomizer releases a plume and a wave expands from the measured position of the nozzle. The next bottle turns through a sequence of Blender camera views before returning to a high-resolution exposure. WebGL 2 draws the refraction. An SVG colour transfer keeps the same lighting when the GPU effect is unavailable. Only the current family requests turn and spray assets.
+- Pause stops the ambient motion. Reduced motion and data saver skip the pinned scroll range, the WebGL program and all turn and spray downloads. The four choices remain available through the arrows and swipes. The navigation transition uses the browser's View Transitions API when available.
+- The opening preloads the first cap and pump only on animated visits to Home. Touchscreens use 12 lighter camera views per turn, desktops use 30, and both share the full-size still. Gallery photos load as the reader approaches them.
+- `useGallerySwipe.ts` tracks finger and trackpad displacement and uses a damped spring to centre the selected photograph. The small counter movement provides visual feedback. Touch selections also request a single 10 ms vibration when the browser supports it. Reduced motion disables the spring and vibration. Vertical scrolling and pinch zoom stay native.
+- The motion studies included [Fluid Glass](https://reactbits.dev/components/fluid-glass), [Ripple Distortion](https://reactbits.dev/animations/ripple-distortion), [Blur Fade](https://magicui.design/docs/components/blur-fade) and [Container Scroll](https://ui.aceternity.com/components/container-scroll-animation). The optical shader and atomizer animation are custom to Sillage.
+- `src/components/ui/3d-card.tsx` adapts the free [Aceternity 3D Card](https://ui.aceternity.com/components/3d-card-effect), installed with `npx shadcn@latest add @aceternity/3d-card`. Keep the local pointer and markup changes when updating it. The bottle tilts only with a precise hover pointer. Touch keeps native vertical scrolling and single-tap opening.
+- `src/features/discover/NoteBand.tsx` loads [Vanta Waves](https://github.com/tengbao/vanta) near the note shortcuts on Home and Discover. The background is optional. It stops when paused, offscreen or in a hidden tab. Reduced motion, data saver and unavailable WebGL use the static surface.
+- `src/shared/motion/carryBottle.ts` moves the bottle between a visible card and the journal using the browser’s View Transition API when available. The journal also works without that API.
 
 ## Architecture
 
@@ -24,7 +37,7 @@ src/
 ├─ domain/        types, pure matching & comparison logic
 ├─ data/          notes dictionary, compact catalog + builder, relationships
 ├─ store/         Zustand store + memoized selectors
-├─ features/      discover · carousel · detail · compare
+├─ features/      home · discover · carousel · detail · compare
 ├─ shared/        ui, motion tokens, hooks
 └─ styles/        design tokens (CSS variables)
 ```
@@ -32,18 +45,47 @@ src/
 - **Catalog** is authored compactly in `src/data/catalogData.ts`; intensities, accords and each bottle's accent are **derived** in the builder (`src/data/perfumes.ts`) — no hand-maintained accord tables to drift.
 - **Integrity** is enforced by `scripts/validate-catalog.mjs` (every note id and dupe link must resolve).
 - **Imagery**: every perfume has a picture shot on the same plaster stage. 32 are real photographs (`public/bottles/photo/`, credited in `src/data/photoCredits.ts` and on `/#/credits`). The rest are flacons rendered in Blender: the shape is the concentration, the liquid colour is the leading family, and the name is live text over the label. Sources are in `scripts/bottles/`.
-- **Landing** (`src/features/home/Landing.tsx`): a bottle lands in a white room, its colour floods the set, and scrolling turns it into the next one while the word on the wall becomes a note in that bottle. One rendered sequence in `public/landing/`: `w` for wide windows, `t` for phones; frames 1 to 60 play on a clock, then 36 per turn follow the scroll. To change the words, bottles or colours, edit `words.mjs` and `landing.py` in `scripts/bottles/`, render, then encode with `landing-frames.mjs`. Keep `STOPS` in the component in step with them.
+- **Landing** (`src/features/home/`) defines the family copy and dye curves in `editions.ts`, sequences the cap, spray and turn in `atomizer.ts`, `Vapour.tsx` and `FlaconTurn.tsx`, and draws the liquid in `liquid.ts`. It uses `public/editions/`. The former `public/landing/` sequences are retained for reference and are no longer requested.
 - **Product banner** (`src/features/banner/`, shown at `/#/banner` for embedding): one flacon that turns into four perfumes. 144 rendered frames in `public/banner/`, played by a timer or dragged by hand. Videos and stills for sharing are in `assets/banners/sillage-turn/`. To change the perfumes, edit `STOPS` in the component and the shapes and labels in `scripts/bottles/morph.py` and `labels.mjs`, then render again, encode with `banner-frames.mjs` and record with `record-banner.mjs`. When embedding `/#/banner`, give it at least 600px of height.
 - **Tokens** (`src/styles/tokens.css`) come in three layers: raw values, what they are for, and per component. Components never read the first layer.
 
 ## Getting started
 
 ```bash
-npm install
+npm ci
 npm run dev          # http://localhost:5173
+npm run lint
+npm test
 npm run build        # type-check + production build
 node scripts/validate-catalog.mjs   # validate catalog integrity
 ```
+
+## Rebuilding the four studio bottles
+
+The finished WebP files and nozzle coordinates are included in the project. The app runs without Blender. To regenerate the stills, angle sheets, atomizer parts and light plate, use Blender 5 with Cycles, FFmpeg, cwebp and Playwright Chromium on your path.
+
+```bash
+workdir="$(mktemp -d)"
+node scripts/bottles/editions.mjs "$workdir"
+blender -b --python-exit-code 1 -P scripts/bottles/tide.py -- "$workdir/tide.png" 2560 92
+cwebp -quiet -m 6 -q 91 "$workdir/tide.png" -o public/editions/tide.webp
+cwebp -quiet -m 6 -q 70 -resize 232 0 "$workdir/tide.png" -o src/features/home/tide-preview.webp
+```
+
+Keep `src/features/home/angles.json` and its `angles-touch.json` subset aligned with the six-column turn sheets. To rebuild just the touch sheets from existing renders, run `node scripts/bottles/editions.mjs "$workdir" --touch`. The Blender script records nozzle locations and stroke vectors in camera coordinates. The build script collects these in `src/features/home/nozzles.json` for the plume and shader.
+
+## Browser checks
+
+After installing the Playwright browsers with `npx playwright install chromium webkit`, run the following commands from the project root.
+
+```bash
+npm run test:ui
+SILLAGE_BROWSER=webkit npm run test:ui
+```
+
+The script starts a local Vite server and saves all four Home scenes, the Home gallery, Discover, Library, Journal and Grid screenshots under `.playwright-mcp/sillage/` at 320, 375, 414, 768, 1024, 1280, 1440 and 1920 pixels. It checks the bottle position during and after a gesture, touch feedback requests, horizontal wheel gestures, controls, spray, overflow, keyboard, search and motion preferences. Review the images for spacing and legibility.
+
+Set `SILLAGE_WIDTHS=320,1280` to check a subset, `SILLAGE_SCREENSHOTS` to change the output folder, or `SILLAGE_PREVIEW_URL` to test an already running build including its base path and trailing slash.
 
 ## Credits & licensing
 

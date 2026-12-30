@@ -84,7 +84,7 @@ export function FanningCarousel({ perfumes, onOpen }: { perfumes: Perfume[]; onO
         tabIndex={-1}
         onKeyDown={onKeyDown}
         onWheel={onWheel}
-        className="relative h-[clamp(500px,66vh,620px)] w-full select-none"
+        className="relative h-[clamp(400px,112vw,500px)] w-full select-none sm:h-[clamp(500px,66vh,620px)]"
         style={{ perspective: 2000 }}
       >
         <motion.div

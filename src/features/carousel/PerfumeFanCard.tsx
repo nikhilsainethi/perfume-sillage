@@ -44,10 +44,10 @@ export function PerfumeFanCard({
         scale: t.scale,
         opacity: hidden ? 0 : 1,
       }}
-      transition={spring.card}
+      transition={reduce ? { duration: 0 } : spring.card}
       onClick={onSelect}
     >
-      <div className="pointer-events-none aspect-[4/5]">
+      <div className="pointer-events-none aspect-[4/5]" data-bottle={isActive ? perfume.id : undefined}>
         <BottleVisual perfume={perfume} sizes="304px" />
       </div>
       <div className="px-4 pb-4 pt-3">

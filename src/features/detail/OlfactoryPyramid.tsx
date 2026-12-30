@@ -21,7 +21,7 @@ export function OlfactoryPyramid({
   registerNoteRef,
 }: {
   pyramid: NotePyramid;
-  layout?: 'columns' | 'stack';
+  layout?: 'columns' | 'stack' | 'journal';
   /** put the blotter on the far side, so two pyramids face each other */
   mirrored?: boolean;
   highlightNoteIds?: string[];
@@ -35,6 +35,27 @@ export function OlfactoryPyramid({
     navigate(`/n/${noteId}`);
   };
 
+  if (layout === 'journal') {
+    return (
+      <dl className="journal-notes">
+        {TIERS.map(({ id, label, when }) => (
+          <div key={id}>
+            <dt title={when}>{label}</dt>
+            <dd>
+              {pyramid[id].length === 0 && <span className="text-muted">None listed</span>}
+              {pyramid[id].map(({ noteId, intensity }) => (
+                <button key={noteId} type="button" onClick={() => openNote(noteId)} className="hover:text-accent">
+                  <Blotter noteId={noteId} strength={intensity} />
+                  {NOTES[noteId]?.name ?? noteId}
+                </button>
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+
   return (
     <div
       className={
@@ -43,7 +64,7 @@ export function OlfactoryPyramid({
     >
       {TIERS.map(({ id, label, when }) => (
         <div key={id} className="min-w-0">
-          <p className={`mb-1 flex items-baseline gap-2 border-b border-line pb-2 ${mirrored ? 'flex-row-reverse' : ''}`}>
+          <p className={`mb-1 flex flex-wrap items-baseline gap-x-2 border-b border-line pb-2 ${mirrored ? 'flex-row-reverse' : ''}`}>
             <span className="label">{label}</span>
             <span className="text-[13px] text-muted">{when}</span>
           </p>
@@ -59,16 +80,16 @@ export function OlfactoryPyramid({
                     ref={(el) => registerNoteRef?.(n.noteId, el)}
                     onClick={() => openNote(n.noteId)}
                     title={`Every perfume with ${name}`}
-                    className={`flex h-9 min-w-0 items-center gap-3 rounded-control text-[15px] transition-colors hover:text-accent ${
+                    className={`flex min-h-11 min-w-0 items-center gap-2 rounded-control py-1 text-[14px] leading-5 sm:gap-3 sm:text-[15px] transition-colors hover:text-accent ${
                       mirrored ? 'flex-row-reverse text-right' : 'text-left'
                     } ${quiet ? 'text-muted' : 'text-ink'}`}
                   >
                     <Blotter
                       noteId={n.noteId}
                       strength={n.intensity}
-                      className={`${mirrored ? 'scale-x-[-1]' : ''} ${quiet ? 'opacity-40' : ''}`}
+                      className={`max-sm:!w-6 ${mirrored ? 'scale-x-[-1]' : ''} ${quiet ? 'opacity-40' : ''}`}
                     />
-                    <span className="truncate">{name}</span>
+                    <span className="break-words">{name}</span>
                   </button>
                 </li>
               );

@@ -18,7 +18,7 @@ export function InspiredByLink({
   const { counterpart, relationship } = link;
 
   return (
-    <div className="flex items-center gap-4 rounded-card border border-line bg-card p-3">
+    <div className="inspiration flex items-center gap-4 rounded-card border border-line bg-card p-3">
       <button
         type="button"
         onClick={() => onOpen(counterpart.id)}
@@ -31,10 +31,10 @@ export function InspiredByLink({
           <span className="block text-[13px] leading-5 text-muted">
             {perfume.type === 'clone' ? 'Inspired by' : 'Has an interpretation'}
           </span>
-          <span className="block truncate font-display text-[20px] leading-6 text-ink transition-colors group-hover:text-accent">
+          <span className="block break-words font-display text-[20px] leading-6 text-ink transition-colors group-hover:text-accent">
             {counterpart.name}
           </span>
-          <span className="block truncate text-[14px] leading-5 text-ink-2">
+          <span className="block break-words text-[14px] leading-5 text-ink-2">
             {counterpart.brand}, {notesInCommon(relationship.sharedNoteIds.length)}
           </span>
         </span>

@@ -6,7 +6,7 @@
 // ============================================================
 
 import { useMemo } from 'react';
-import { useIsMobile } from '@/shared/hooks/useMediaQuery';
+import { useIsMobile, useMediaQuery } from '@/shared/hooks/useMediaQuery';
 
 let cachedWebGL2: boolean | null = null;
 
@@ -25,12 +25,12 @@ function hasWebGL2(): boolean {
 
 export function useWebGLCapability(): boolean {
   const isMobile = useIsMobile();
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   return useMemo(() => {
     if (typeof window === 'undefined') return false;
-    if (isMobile) return false;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    if (isMobile || reduced) return false;
     const cores = navigator.hardwareConcurrency ?? 4;
     if (cores <= 2) return false;
     return hasWebGL2();
-  }, [isMobile]);
+  }, [isMobile, reduced]);
 }

@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { NOTES, NOTES_LIST, WHEEL_NOTES } from '@/data/notes';
 import { useDiscovery } from '@/store/discoveryStore';
 import { useActivePerfume, useMatches } from '@/store/selectors';
+import { BottleGallery } from '@/features/discover/BottleGallery';
+import { NoteBand } from '@/features/discover/NoteBand';
 import { NotePicker } from '@/features/atelier/NotePicker';
 import { ComparisonMatrix } from '@/features/compare/ComparisonMatrix';
 import { PerfumeDetailPanel } from '@/features/detail/PerfumeDetailPanel';
@@ -13,7 +15,7 @@ import { Icon } from '@/shared/ui/Icon';
 import { PerfumeCard } from '@/shared/ui/PerfumeCard';
 import { Segmented } from '@/shared/ui/Segmented';
 
-const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start' });
 
 function Results() {
   const s = useDiscovery();
@@ -34,7 +36,7 @@ function Results() {
         <p className="mt-2 max-w-[40ch] text-ink-2">
           Pick one or more notes. A note in the heart of a perfume counts for more than one that is gone in minutes.
         </p>
-        <p className="mt-6 text-[14px] text-ink-2">Or start from a pair people love</p>
+        <p className="mt-6 text-[14px] text-ink-2">Try a pair of notes</p>
         <ul className="mt-2 flex flex-wrap gap-2">
           {[
             ['rose', 'oud'],
@@ -101,7 +103,7 @@ function Results() {
         <p className="mt-6 rounded-card bg-raised p-6 text-ink-2">No perfume has all of these notes. Remove one, or match any of them.</p>
       ) : (
         <>
-          <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
+          <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
             {matches.slice(0, 6).map(({ perfume, matchedNoteIds }) => (
               <li key={perfume.id} className="min-w-0">
                 <PerfumeCard
@@ -131,35 +133,44 @@ export function DiscoverPage() {
   useEffect(() => {
     const target = (location.state as { scrollTo?: string } | null)?.scrollTo;
     if (!target) return;
-    const t = window.setTimeout(() => scrollToId(target), 350);
-    return () => window.clearTimeout(t);
+    const frame = requestAnimationFrame(() => scrollToId(target));
+    return () => cancelAnimationFrame(frame);
   }, [location.state]);
 
   const onCompare = (a: string, b: string) => {
     s.setComparisonOriginal(a);
     s.setComparisonClone(b);
     s.closeDetail();
-    window.setTimeout(() => scrollToId('compare'), 120);
+    requestAnimationFrame(() => scrollToId('compare'));
   };
 
   return (
     <>
-      <main className="pt-10 sm:pt-12">
-        <section id="discover" aria-labelledby="discover-title" className="shell">
-          <h1 id="discover-title" className="h-page">
+      <main>
+        <BottleGallery />
+        <NoteBand />
+        <section id="discover" aria-labelledby="discover-title" className="shell mt-14 sm:mt-20">
+          <h2 id="discover-title" className="h-section">
             Search by smell
-          </h1>
+          </h2>
           <p className="mt-3 max-w-[56ch] text-[17px] leading-7 text-ink-2">
             Pick the notes you like and see which perfumes carry them
           </p>
-          <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] lg:gap-16">
-            <NotePicker
-              notes={NOTES_LIST}
-              wheelNotes={WHEEL_NOTES}
-              selectedIds={s.selectedNoteIds}
-              onToggle={s.toggleNote}
-            />
-            <div className="lg:sticky lg:top-24 lg:self-start">
+          <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] lg:gap-16">
+            <div className="min-w-0">
+              <NotePicker
+                notes={NOTES_LIST}
+                wheelNotes={WHEEL_NOTES}
+                selectedIds={s.selectedNoteIds}
+                onToggle={s.toggleNote}
+              />
+            </div>
+            <div id="note-results" className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+              {s.selectedNoteIds.length > 0 && (
+                <button type="button" className="link mb-3 min-h-11 lg:hidden" onClick={() => scrollToId('discover')}>
+                  Choose more notes
+                </button>
+              )}
               <Results />
             </div>
           </div>

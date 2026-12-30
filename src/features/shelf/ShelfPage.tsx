@@ -5,9 +5,14 @@ import { encodeCreation } from '@/domain/shareCodec';
 import { NOTES, FAMILY_COLOR, FAMILY_LABEL } from '@/data/notes';
 import { useAtelier } from '@/store/atelierStore';
 import { BottleVisual, Flacon } from '@/shared/ui/BottleVisual';
+import { PERFUME_BY_ID } from '@/data/perfumes';
+import { useBookmarks } from '@/store/bookmarks';
+import { PerfumeCard } from '@/shared/ui/PerfumeCard';
+import { SavePerfume } from '@/shared/ui/SavePerfume';
 import { Footer } from '@/shared/ui/Footer';
 
 export function ShelfPage() {
+  const saved = useBookmarks((s) => s.ids);
   const creations = useAtelier((s) => s.creations);
   const loadCreation = useAtelier((s) => s.loadCreation);
   const deleteCreation = useAtelier((s) => s.deleteCreation);
@@ -61,7 +66,7 @@ export function ShelfPage() {
   return (
     <>
       <main className="shell pt-10 sm:pt-12">
-        <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-4">
           <h1 className="h-page">
             My shelf
             {creations.length > 0 && (
@@ -70,18 +75,18 @@ export function ShelfPage() {
               </span>
             )}
           </h1>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {importNote && (
               <span role="status" className="mr-2 text-[14px] text-ink-2">
                 {importNote}
               </span>
             )}
             <button type="button" onClick={() => fileRef.current?.click()} className="btn btn-quiet">
-              Import
+              Import blends
             </button>
             {creations.length > 0 && (
               <button type="button" onClick={exportAll} className="btn btn-quiet">
-                Export
+                Export blends
               </button>
             )}
             <input
@@ -99,15 +104,30 @@ export function ShelfPage() {
           </div>
         </header>
 
+        {saved.length > 0 && (
+          <section className="mt-10" aria-labelledby="saved-perfumes">
+            <h2 id="saved-perfumes" className="h-section">Saved perfumes</h2>
+            <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+              {saved.map((id) => (
+                <li key={id} className="relative min-w-0">
+                  <PerfumeCard perfume={PERFUME_BY_ID[id]} onOpen={(scent) => navigate('/s/' + scent, { state: { openedHere: true } })} />
+                  <div className="absolute right-2 top-2 rounded-full bg-card"><SavePerfume id={id} /></div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {saved.length > 0 && creations.length > 0 && <h2 className="h-section mt-12">Your blends</h2>}
         {creations.length === 0 ? (
           <div className="mt-10 grid items-center overflow-hidden rounded-panel bg-stage md:grid-cols-2">
             <span className="block aspect-square">
               <Flacon shape="atelier" family="fresh" label="Yours" sizes="(min-width: 768px) 640px, 100vw" />
             </span>
             <div className="p-6 sm:p-12">
-              <h2 className="h-section">Nothing here yet</h2>
+              <h2 className="h-section">{saved.length ? 'Create your first blend' : 'Your shelf is empty'}</h2>
               <p className="mt-3 max-w-[40ch] text-[16px] leading-6 text-ink-2">
-                Blends you save in the Atelier are kept on this shelf, in this browser only.
+                Bookmark a perfume or save a blend in the Atelier to keep it here in this browser.
               </p>
               <Link to="/atelier" className="btn btn-lg btn-primary mt-6">
                 Make a blend

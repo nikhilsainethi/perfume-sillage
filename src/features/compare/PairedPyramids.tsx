@@ -31,7 +31,7 @@ export function PairedPyramids({ result }: { result: ComparisonResult }) {
   return (
     <div ref={host} className="relative grid grid-cols-2 gap-6 sm:gap-24 lg:gap-56">
       <div className="min-w-0">
-        <p className="mb-4 truncate text-[16px] text-ink sm:text-right">{original.name}</p>
+        <p className="mb-4 break-words text-[16px] text-ink sm:text-right">{original.name}</p>
         <OlfactoryPyramid
           pyramid={original.pyramid}
           layout="stack"
@@ -41,7 +41,7 @@ export function PairedPyramids({ result }: { result: ComparisonResult }) {
         />
       </div>
       <div className="min-w-0">
-        <p className="mb-4 truncate text-[16px] text-ink">{clone.name}</p>
+        <p className="mb-4 break-words text-[16px] text-ink">{clone.name}</p>
         <OlfactoryPyramid
           pyramid={clone.pyramid}
           layout="stack"

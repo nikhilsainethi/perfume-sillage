@@ -100,7 +100,7 @@ export function PerfumeSelector({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => (open ? setOpen(false) : show())}
-        className="flex h-[52px] w-full items-center justify-between gap-2 rounded-control border border-line bg-card pl-2 pr-3 text-left transition-colors hover:border-[var(--line-strong)]"
+        className="flex min-h-[52px] py-1 w-full items-center justify-between gap-2 rounded-control border border-line bg-card pl-2 pr-3 text-left transition-colors hover:border-[var(--line-strong)]"
       >
         <span className="flex min-w-0 items-center gap-3">
           {selected ? (
@@ -109,10 +109,10 @@ export function PerfumeSelector({
                 <BottleVisual perfume={selected} variant="thumb" />
               </span>
               <span className="min-w-0">
-                <span className="block truncate font-display text-[18px] leading-tight text-ink">
+                <span className="block break-words font-display text-[18px] leading-tight text-ink">
                   {selected.name}
                 </span>
-                <span className="block truncate font-sans text-[13px] text-ink-2">
+                <span className="block break-words font-sans text-[13px] text-ink-2">
                   {selected.brand}
                 </span>
               </span>
@@ -145,7 +145,7 @@ export function PerfumeSelector({
                 }}
                 placeholder="Name or house"
                 aria-label={`Filter ${roleLabel} scents`}
-                className="w-full rounded-control bg-raised px-3 py-2 font-sans text-[13px] text-ink placeholder:text-muted outline-none"
+                className="w-full rounded-control bg-raised px-3 py-2 font-sans text-[16px] sm:text-[14px] text-ink placeholder:text-muted outline-none"
               />
             </div>
             <ul
@@ -167,21 +167,21 @@ export function PerfumeSelector({
                       type="button"
                       onClick={() => choose(p.id)}
                       onMouseEnter={() => setHighlight(i)}
-                      className="flex w-full items-center gap-3 rounded-control px-3 py-2 text-left outline-none transition-colors"
+                      className="flex w-full items-center gap-2 rounded-control p-2 sm:gap-3 sm:px-3 text-left outline-none transition-colors"
                       style={{ background: isHigh ? 'var(--raised)' : 'transparent' }}
                     >
                       <span className="h-10 w-8 shrink-0 overflow-hidden rounded-[6px]">
                         <BottleVisual perfume={p} variant="thumb" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-display text-[17px] leading-tight text-ink">
+                        <span className="block break-words font-display text-[17px] leading-tight text-ink">
                           {p.name}
                         </span>
-                        <span className="block truncate font-sans text-[13px] text-ink-2">
+                        <span className="block break-words font-sans text-[13px] text-ink-2">
                           {p.brand}
                         </span>
                       </span>
-                      {p.type === 'clone' && <OriginalCloneBadge type="clone" />}
+                      {p.type === 'clone' && <span className="hidden lg:block"><OriginalCloneBadge type="clone" /></span>}
                       {isSelected && (
                         <Icon name="check" className="text-accent" />
                       )}

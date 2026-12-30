@@ -8,12 +8,12 @@ export function NoteChip({ note, selected, onToggle }: { note: FragranceNote; se
       aria-pressed={selected}
       title={note.description}
       onClick={onToggle}
-      className={`flex h-10 w-full min-w-0 items-center gap-2.5 rounded-control px-2.5 text-left text-[14px] transition-colors ${
+      className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-control px-2.5 py-1 text-left text-[14px] leading-5 transition-colors ${
         selected ? 'bg-ink text-white' : 'text-ink hover:bg-raised'
       }`}
     >
-      <Blotter color={note.color} className="!w-8" />
-      <span className="truncate">{note.name}</span>
+      <Blotter color={note.color} className="!w-6 sm:!w-8" />
+      <span className="break-words">{note.name}</span>
     </button>
   );
 }

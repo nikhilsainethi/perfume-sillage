@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useLayoutEffect } from 'react';
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Providers } from './providers';
@@ -39,13 +39,13 @@ const NotePage = lazy(() =>
 );
 
 function RouteFallback() {
-  return <div className="min-h-[70vh]" aria-busy="true" />;
+  return <div data-route-pending className="min-h-[70vh]" aria-busy="true" />;
 }
 
 /** Scrolls to top when a NEW page mounts (not on atlas ↔ /s/<id> swaps). */
 function ScrollRestorer() {
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
   return null;
 }
@@ -60,14 +60,15 @@ function AnimatedRoutes() {
   const pageKey = isLibrary ? 'library' : location.pathname;
 
   // Home holds a sticky scene, which a transformed ancestor would break
-  const slide = !reduce && location.pathname !== '/';
+  const slide = !reduce && location.pathname !== '/' && !document.documentElement.hasAttribute('data-page-turn');
 
   // No AnimatePresence: mode="wait" ties mounting the next page to the old
   // page's exit callback, which can fail to fire and leave the route stuck.
   return (
     <motion.div
       key={pageKey}
-      initial={slide ? { opacity: 0, y: 8 } : { opacity: 0 }}
+      data-route={location.pathname}
+      initial={slide ? { opacity: 0, y: 16 } : false}
       animate={slide ? { opacity: 1, y: 0 } : { opacity: 1 }}
       transition={{ duration: reduce ? 0.12 : 0.3, ease: ease.enter }}
     >

@@ -19,8 +19,8 @@ export default {
         warn: 'var(--warn)',
       },
       fontFamily: {
-        display: ['Newsreader', 'Georgia', 'serif'],
-        sans: ['"Instrument Sans"', 'system-ui', 'sans-serif'],
+        display: ['"Newsreader Variable"', 'Georgia', 'serif'],
+        sans: ['"Instrument Sans Variable"', 'system-ui', 'sans-serif'],
       },
       borderRadius: { control: '8px', card: '12px', panel: '16px' },
       boxShadow: {

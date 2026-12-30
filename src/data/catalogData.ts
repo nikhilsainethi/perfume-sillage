@@ -464,7 +464,7 @@ export const RAW: RawPerfume[] = [
     type: 'original', year: 1925, gender: 'feminine', conc: 'edp',
     top: ['bergamot', 'lemon'], heart: ['iris', 'jasmine', 'rose'], base: ['vanilla', 'tonka-bean', 'leather'],
     perf: [9, 8, 8], seasons: ['autumn', 'winter'],
-    desc: 'The original oriental — a smoky, leathery vanilla over bright bergamot. Nearly a century old and still seductive.',
+    desc: 'Bergamot gives way to powdery iris. As the citrus fades, vanilla and soft leather linger on the skin.',
   },
   {
     id: 'mon-guerlain', name: 'Mon Guerlain', brand: 'Guerlain', house: 'Guerlain',
